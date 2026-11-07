@@ -284,6 +284,29 @@ func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF, gable_front :
 	_gable(top, top.x * 0.5, roof, Vector3.ZERO, 0.0, house)
 
 
+## 200: здание из модели: высота height метров, низ на земле, середина рамки в pos. Без файла — коробка-дом.
+func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
+	if not ResourceLoader.exists(path):
+		_house(pos, Vector3(height * 0.8, height * 0.8, height * 0.7), yaw)
+		return
+	var node: Node3D = load(path).instantiate()
+	var holder := Node3D.new()
+	holder.position = pos
+	holder.rotation.y = yaw
+	_root.add_child(holder)
+	holder.add_child(node)
+	var box := AABB()
+	var first := true
+	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var b := m.get_aabb()
+		b = m.transform * b
+		box = b if first else box.merge(b)
+		first = false
+	var k := height / box.size.y
+	node.scale = Vector3.ONE * k
+	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
+
+
 ## Улица от a к b: дома по обе стороны лицом к улице, к концу мельче; разная высота, часть щипцом.
 func _street(a: Vector3, b: Vector3, count: int) -> void:
 	var along := (b - a).normalized()
@@ -305,7 +328,7 @@ func _street(a: Vector3, b: Vector3, count: int) -> void:
 
 func _houses() -> void:
 	# Крупные дома по краям площади развёрнуты к центру и обрамляют кадр, как на референсе.
-	_house(Vector3(-31, 0, -24), Vector3(11, 12, 10), PI + 0.8, ROOF, false, true)
+	_model("res://assets/town/house1.glb", Vector3(-29, 0, -24), 16.0, PI * 0.5 + 0.9)  # 200: первый сгенерированный дом
 	_house(Vector3(-25, 0, -42), Vector3(9, 10, 9), PI + 0.4, ROOF, true)
 	_house(Vector3(33, 0, -28), Vector3(12, 13, 10), PI - 0.85, ROOF, false, true)
 	_house(Vector3(27, 0, -45), Vector3(9, 10, 8), PI - 0.45, ROOF_GREY, true)

@@ -2088,3 +2088,7 @@ town_test.gd — _square: рынок двумя рядами у (−14, −30), 
 ## 2026-11-08 — 200: рынок вразброс
 
 town_test.gd — _square: навесы случайно в области с мин. расстоянием 5 м, два у домов, телеги/бочки между.
+
+## 2026-11-08 — 200: первый дом
+
+Новые: pipelines/town-chatgpt-tripo/{building.py,README.md}, town/buildings/house1/*, game/assets/town/house1.glb; town_test.gd — _model(); pipelines/README.md — строка.

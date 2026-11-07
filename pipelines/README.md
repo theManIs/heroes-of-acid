@@ -33,6 +33,7 @@
 | [`creature-tripo-mixamo`](creature-tripo-mixamo/README.md) | существо-гуманоид | Tripo, тело и при необходимости отдельное оружие | Tripo, `spec: mixamo` | Mixamo | кредиты Tripo | старый: заменён `creature-mixamo-first` (181); скрипты вызываются оттуда |
 | [`creature-fal-mixamo`](creature-fal-mixamo/README.md) | существо-гуманоид | fal, Meshy | fal, Meshy | Mixamo | счёт fal | ждёт, задача 55 |
 | [`creature-recolor`](creature-recolor/README.md) | новая раскраска готового существа, модель и риг прежние | не меняется | не меняется | не меняются | кредиты Tripo, 20 за текстуру | основной |
+| [`town-chatgpt-tripo`](town-chatgpt-tripo/README.md) | здание экрана замка, статичная модель | Tripo по картинке ChatGPT | не нужен | не нужны | кредиты Tripo, 40 за здание | проба, задача 200 |
 | [`ground-fal`](ground-fal/README.md) | текстура земли | gpt-image через fal | не нужен | не нужны | счёт fal | проба, задача 100 |
 | [`obstacle-fal`](obstacle-fal/README.md) | преграда на поле боя, статичная модель | Meshy через fal | не нужен | не нужны | счёт fal | проба, задача 101 |
 | [`creature-quadruped`](creature-quadruped/README.md) | существо на четырёх лапах | Tripo API | скелет донора Quaternius, привязка в Blender | донора | кредиты Tripo, только модель | основной, задачи 108, 159; зафиксирован 183 |
