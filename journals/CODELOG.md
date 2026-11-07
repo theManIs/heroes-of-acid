@@ -2068,3 +2068,7 @@ militiaman2_config.gd — имя, иконка, in_battle; creature_test.gd — 
 ## 2026-11-08 — 199: макет экрана замка
 
 Новые: game/scenes/town_test.{gd,tscn}, game/assets/ui/hub/town_test.jpg; hub.gd — плитка «Замок», 2 столбца; SCENES.md.
+
+## 2026-11-08 — 200: подложка экрана замка
+
+town_test.gd — режимы --layout и подложка (BG_CANVAS, слой −1), камера KEEP_WIDTH 89,2°; новые town/README.md, town/backdrop/{layout,v1}.png, prompt.md; game/assets/town/backdrop.png.

@@ -7,6 +7,10 @@ extends Node3D
 
 const HUB_BACK := preload("res://scenes/hub_back.gd")
 const SEED := 199
+## 200: нарисованная подложка (небо, горы, холмы, река, дальний лес) за 3D-зданиями; камера неподвижна.
+## Нет файла — всё из примитивов. `-- --layout` — кадр без города: по нему рисуется подложка.
+const BACKDROP := "res://assets/town/backdrop.png"
+const H_FOV := 89.2  # горизонтальный угол: кадр 3:2 подложки и окно 16:9 совпадают по ширине
 
 const STONE := Color(0.46, 0.45, 0.43)
 const STONE_DARK := Color(0.33, 0.32, 0.31)
@@ -27,21 +31,48 @@ var _rng := RandomNumberGenerator.new()
 var _materials := {}
 
 
+var _layout := false  # кадр без города для подложки
+var _painted := false  # подложка вместо дальнего плана
+
+
 func _ready() -> void:
 	_rng.seed = SEED
+	_layout = "--layout" in OS.get_cmdline_user_args()
+	_painted = not _layout and ResourceLoader.exists(BACKDROP)
 	_environment()
 	_camera()
+	if _painted:
+		_backdrop()
 	_ground()
-	_wall()
-	_square()
-	_houses()
-	_church()
-	_castle()
-	_river_and_bridge()
-	_windmill()
-	_forest()
-	_mountains()
-	HUB_BACK.add(self)
+	_hills()
+	if not _painted:
+		_river()
+		_forest()
+		_mountains()
+	if not _layout:
+		_wall()
+		_square()
+		_houses()
+		_church()
+		_castle()
+		_bridge()
+		_windmill()
+		_front_firs()
+	if not _layout:
+		HUB_BACK.add(self)
+
+
+## Подложка за 3D: фон окружения — холст, картинка на нём растянута с обрезкой по высоте (ширина совпадает с камерой).
+func _backdrop() -> void:
+	var layer := CanvasLayer.new()
+	layer.layer = -1
+	add_child(layer)
+	var picture := TextureRect.new()
+	picture.texture = load(BACKDROP)
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	layer.add_child(picture)
 
 
 # --- общее -------------------------------------------------------------------
@@ -114,10 +145,13 @@ func _environment() -> void:
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
+	if _painted:
+		env.background_mode = Environment.BG_CANVAS
+		env.fog_enabled = false
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_energy = 0.8
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = true  # воздушная перспектива: дальние горы и замок светлее
+	env.fog_enabled = not _painted  # воздушная перспектива: дальние горы и замок светлее
 	env.fog_light_color = Color(0.66, 0.67, 0.69)
 	env.fog_density = 0.0016
 	env.fog_sky_affect = 0.0
@@ -135,7 +169,8 @@ func _environment() -> void:
 
 func _camera() -> void:
 	var camera := Camera3D.new()
-	camera.fov = 58.0
+	camera.keep_aspect = Camera3D.KEEP_WIDTH
+	camera.fov = H_FOV
 	camera.far = 1500.0
 	add_child(camera)
 	camera.look_at_from_position(Vector3(0, 14.5, 9), Vector3(3, 3, -100))
@@ -143,9 +178,12 @@ func _camera() -> void:
 
 
 func _ground() -> void:
-	var grass := PlaneMesh.new()
-	grass.size = Vector2(1400, 1400)
-	_add(grass, GRASS, Vector3(0, -0.05, -500))
+	if not _painted:
+		var grass := PlaneMesh.new()
+		grass.size = Vector2(1400, 1400)
+		_add(grass, GRASS, Vector3(0, -0.05, -500))
+	if _layout:
+		return
 	var square := PlaneMesh.new()
 	square.size = Vector2(64, 46)
 	_add(square, DIRT, Vector3(0, 0.0, -26))
@@ -245,13 +283,24 @@ func _hill_height(p: Vector2) -> float:
 	return maxf(0.0, 34.0 * (1.0 - d / 85.0))
 
 
-func _castle() -> void:
+## Холм замка и холм мельницы: в кадре без города и без подложки; с подложкой их рисует картинка.
+func _hills() -> void:
+	if _painted:
+		return
 	var hill := CylinderMesh.new()
 	hill.top_radius = 30.0
 	hill.bottom_radius = 85.0
 	hill.height = 34.0
 	hill.radial_segments = 20
 	_add(hill, GRASS, Vector3(26, 17, -175))
+	var knoll := CylinderMesh.new()
+	knoll.top_radius = 10.0
+	knoll.bottom_radius = 30.0
+	knoll.height = 10.0
+	_add(knoll, GRASS, Vector3(-70, 5, -150))
+
+
+func _castle() -> void:
 	var top := Vector3(26, 34, -178)
 	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, 14))  # куртины
 	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, -14))
@@ -274,11 +323,14 @@ func _castle() -> void:
 
 # --- река, мост, мельница ----------------------------------------------------------------------------
 
-func _river_and_bridge() -> void:
+func _river() -> void:
 	var river := PlaneMesh.new()
 	river.size = Vector2(26, 260)
 	var water := _add(river, WATER, Vector3(-66, 0.05, -90))
 	water.rotation.y = 0.35
+
+
+func _bridge() -> void:
 	var bridge := Node3D.new()
 	bridge.position = Vector3(-62, 0, -70)
 	bridge.rotation.y = 0.35 + PI * 0.5
@@ -291,11 +343,6 @@ func _river_and_bridge() -> void:
 func _windmill() -> void:
 	var base := Vector3(-70, 0, -150)
 	var y := 10.0
-	var knoll := CylinderMesh.new()
-	knoll.top_radius = 10.0
-	knoll.bottom_radius = 30.0
-	knoll.height = y
-	_add(knoll, GRASS, base + Vector3(0, y * 0.5, 0))
 	_cylinder(3.0, 10, STONE, base + Vector3(0, y, 0), 10)
 	_cone(3.6, 4, ROOF, base + Vector3(0, y + 10, 0), 10)
 	var hub := base + Vector3(0, y + 9, 3.4)
@@ -315,9 +362,13 @@ func _fir(pos: Vector3, height: float) -> void:
 		_cone(r, height * 0.45, FIR, pos + Vector3(0, height * (0.15 + i * 0.22), 0), 7)
 
 
-func _forest() -> void:
+## Ели у площади — перед подложкой, моделями.
+func _front_firs() -> void:
 	for p in [Vector3(-26, 0, -6), Vector3(-29, 0, -12), Vector3(27, 0, -8), Vector3(29, 0, -20), Vector3(-30, 0, -22)]:
 		_fir(p, _rng.randf_range(10, 14))
+
+
+func _forest() -> void:
 	for i in 160:
 		var x := _rng.randf_range(-160, 160)
 		var z := _rng.randf_range(-70, -320)

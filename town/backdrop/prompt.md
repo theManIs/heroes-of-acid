@@ -1,0 +1,5 @@
+# Подложка экрана замка (200)
+
+Вложения: `layout.png` (кадр макета без города с игровой камеры, 1536×1024) и `references/town/castle-panorama.jpg` (стиль). Новый чат ChatGPT.
+
+Paint a background matte painting for a fixed game camera. The FIRST attached image is a rough 3D layout render: use it as the exact composition and perspective — keep the horizon line, the mountain silhouettes and their positions, the large rounded grassy hill in the centre-right, the river on the left, and the pine forests where they are. The SECOND attached image is only a style reference: realistic medieval fantasy painting, overcast grey sky with soft clouds, snowy rocky mountains, dark pine forests, muted desaturated palette, soft diffuse light. Strictly NO buildings, NO castle, NO town, NO houses, NO walls, NO bridge, NO windmill, NO people, NO banners — only natural landscape: sky, mountains, forests, grassy hills, river, fields. The lower part of the frame is an empty gently sloping grassy and earthen valley floor where a town will be placed later. Landscape 3:2 image, same framing as the first image. No text, no frame. Generate the image itself.
