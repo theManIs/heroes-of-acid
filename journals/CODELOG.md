@@ -2080,3 +2080,7 @@ town_test.gd — _house(gable_front, jetty), _street, новые _houses, цер
 ## 2026-11-08 — 200: разворот города, без стены
 
 town_test.gd — _root для примитивов, TOWN_TURN −35°/TOWN_PIVOT, _hill_houses вне разворота, высоты улиц по миру, без _wall, солнце сбоку.
+
+## 2026-11-08 — 200: рынок одним местом
+
+town_test.gd — _square: рынок двумя рядами у (−14, −30), без _front_firs.

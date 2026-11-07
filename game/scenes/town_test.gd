@@ -64,7 +64,6 @@ func _ready() -> void:
 		_square()
 		_houses()
 		_church()
-		_front_firs()
 		_root = self
 		_hill_houses()
 		_castle()
@@ -223,22 +222,26 @@ func _square() -> void:
 	for x in [-1.2, 1.2]:
 		_box(Vector3(0.25, 2.6, 0.25), TIMBER, Vector3(5 + x, 1.0, -24))
 	_gable(Vector3(3.6, 0, 3.6), 1.3, ROOF, Vector3(5, 3.6, -24))
-	var stalls := [Vector3(-18, 0, -14), Vector3(-11, 0, -12), Vector3(-4, 0, -12), Vector3(15, 0, -14),
-		Vector3(21, 0, -18), Vector3(-20, 0, -28), Vector3(18, 0, -30), Vector3(10, 0, -34)]
-	for p: Vector3 in stalls:
-		var yaw := _rng.randf_range(-0.3, 0.3)
-		for corner in [Vector3(-1.8, 0, -1.2), Vector3(1.8, 0, -1.2), Vector3(-1.8, 0, 1.2), Vector3(1.8, 0, 1.2)]:
-			_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
-		var canopy := _box(Vector3(4.2, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
-		canopy.rotation.x = -0.12
-		_box(Vector3(3.2, 0.9, 1.0), TIMBER, p + Vector3(0, 0, 0.4).rotated(Vector3.UP, yaw), yaw)  # прилавок
-	for p in [Vector3(0, 0, -16), Vector3(9, 0, -19), Vector3(-7, 0, -30)]:  # телеги и бочки
-		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), _rng.randf_range(-1, 1))
+	# Рынок одним местом: два ряда навесов лицом друг к другу с проходом, рядом телеги и бочки.
+	# Остальная площадь пустая — потом решим, чем её заполнить.
+	var market := Vector3(-14, 0, -30)
+	for row in [-1, 1]:
+		for i in 3:
+			var p := market + Vector3((i - 1) * 4.6, 0, row * 3.4)
+			var yaw := (0.0 if row < 0 else PI) + _rng.randf_range(-0.06, 0.06)
+			for corner in [Vector3(-1.9, 0, -1.2), Vector3(1.9, 0, -1.2), Vector3(-1.9, 0, 1.2), Vector3(1.9, 0, 1.2)]:
+				_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
+			var canopy := _box(Vector3(4.3, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
+			canopy.rotation.x = -0.14 * row
+			_box(Vector3(3.4, 0.9, 1.0), TIMBER, p + Vector3(0, 0, -0.8 * row), yaw)  # прилавок к проходу
+	for p in [market + Vector3(9, 0, -1), market + Vector3(-10, 0, 2)]:  # телеги и бочки у рынка
+		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), _rng.randf_range(-0.4, 0.4))
 		for w in [-0.8, 0.8]:
 			var wheel := _cylinder(0.55, 0.15, TIMBER, p + Vector3(w, 0.0, 0.75), 10)
 			wheel.rotation.x = PI * 0.5
 			wheel.position.y = 0.55
-		_cylinder(0.4, 0.9, TIMBER, p + Vector3(2.0, 0, -0.8), 10)
+		for k in 3:
+			_cylinder(0.4, 0.9, TIMBER, p + Vector3(1.6 + k * 0.85, 0, -1.2), 10)
 
 
 # --- дома ---------------------------------------------------------------------------------
