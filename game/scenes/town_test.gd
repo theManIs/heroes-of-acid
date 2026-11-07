@@ -222,26 +222,37 @@ func _square() -> void:
 	for x in [-1.2, 1.2]:
 		_box(Vector3(0.25, 2.6, 0.25), TIMBER, Vector3(5 + x, 1.0, -24))
 	_gable(Vector3(3.6, 0, 3.6), 1.3, ROOF, Vector3(5, 3.6, -24))
-	# Рынок одним местом: два ряда навесов лицом друг к другу с проходом, рядом телеги и бочки.
-	# Остальная площадь пустая — потом решим, чем её заполнить.
-	var market := Vector3(-14, 0, -30)
-	for row in [-1, 1]:
-		for i in 3:
-			var p := market + Vector3((i - 1) * 4.6, 0, row * 3.4)
-			var yaw := (0.0 if row < 0 else PI) + _rng.randf_range(-0.06, 0.06)
-			for corner in [Vector3(-1.9, 0, -1.2), Vector3(1.9, 0, -1.2), Vector3(-1.9, 0, 1.2), Vector3(1.9, 0, 1.2)]:
-				_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
-			var canopy := _box(Vector3(4.3, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
-			canopy.rotation.x = -0.14 * row
-			_box(Vector3(3.4, 0.9, 1.0), TIMBER, p + Vector3(0, 0, -0.8 * row), yaw)  # прилавок к проходу
-	for p in [market + Vector3(9, 0, -1), market + Vector3(-10, 0, 2)]:  # телеги и бочки у рынка
-		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), _rng.randf_range(-0.4, 0.4))
-		for w in [-0.8, 0.8]:
-			var wheel := _cylinder(0.55, 0.15, TIMBER, p + Vector3(w, 0.0, 0.75), 10)
-			wheel.rotation.x = PI * 0.5
+	# Рынок — в одной области, но вразброс, как на референсе: навесы под разными углами, с просветами,
+	# часть прислонена к домам на краю площади; между ними телеги и бочки. Середина площади свободна.
+	var stalls: Array[Vector3] = [Vector3(-23, 0, -35), Vector3(-19, 0, -40)]  # у стен домов слева
+	var area := Vector3(-13, 0, -27)
+	var tries := 0
+	while stalls.size() < 8 and tries < 200:
+		tries += 1
+		var p := area + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-8, 8))
+		if stalls.all(func(q: Vector3) -> bool: return q.distance_to(p) > 5.0):
+			stalls.append(p)
+	for i in stalls.size():
+		var p: Vector3 = stalls[i]
+		var yaw := _rng.randf_range(-PI, PI) if i >= 2 else 0.9 + _rng.randf_range(-0.15, 0.15)
+		var w := _rng.randf_range(3.4, 4.6)
+		for corner in [Vector3(-w * 0.45, 0, -1.2), Vector3(w * 0.45, 0, -1.2), Vector3(-w * 0.45, 0, 1.2), Vector3(w * 0.45, 0, 1.2)]:
+			_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
+		var canopy := _box(Vector3(w + 0.3, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
+		canopy.rotation.x = _rng.randf_range(-0.18, 0.18)
+		_box(Vector3(w - 0.6, 0.9, 1.0), TIMBER, p + Vector3(0, 0, 0.8).rotated(Vector3.UP, yaw), yaw)  # прилавок
+	for k in 3:  # телеги и бочки между навесами
+		var p := area + Vector3(_rng.randf_range(-11, 11), 0, _rng.randf_range(-10, 10))
+		if stalls.any(func(q: Vector3) -> bool: return q.distance_to(p) < 3.5):
+			continue
+		var yaw := _rng.randf_range(-PI, PI)
+		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), yaw)
+		for side in [-0.8, 0.8]:
+			var wheel := _cylinder(0.55, 0.15, TIMBER, p + Vector3(side, 0.0, 0.75).rotated(Vector3.UP, yaw), 10)
+			wheel.rotation = Vector3(PI * 0.5, yaw, 0)
 			wheel.position.y = 0.55
-		for k in 3:
-			_cylinder(0.4, 0.9, TIMBER, p + Vector3(1.6 + k * 0.85, 0, -1.2), 10)
+		for n in _rng.randi_range(1, 3):
+			_cylinder(0.4, 0.9, TIMBER, p + Vector3(1.8 + n * 0.85, 0, -1.0).rotated(Vector3.UP, yaw), 10)
 
 
 # --- дома ---------------------------------------------------------------------------------
