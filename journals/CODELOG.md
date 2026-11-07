@@ -2064,3 +2064,7 @@ militiaman2_config.gd — limit_clips + attack. Замер: attack щит 0,84 �
 ## 2026-11-08 — 184: финал
 
 militiaman2_config.gd — имя, иконка, in_battle; creature_test.gd — прежний ополченец in_battle false; battle_test.gd — MOVES militiaman2 4; icon_shot.gd — props; SCENES.md.
+
+## 2026-11-08 — 199: макет экрана замка
+
+Новые: game/scenes/town_test.{gd,tscn}, game/assets/ui/hub/town_test.jpg; hub.gd — плитка «Замок», 2 столбца; SCENES.md.

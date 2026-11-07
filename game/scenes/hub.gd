@@ -6,6 +6,7 @@ const SCENES := [
 	{"title": "Тест существа", "scene": "res://scenes/creature_test.tscn", "thumb": "res://assets/ui/hub/creature_test.jpg"},
 	{"title": "Бой", "scene": "res://scenes/battle_test.tscn", "thumb": "res://assets/ui/hub/battle_test.jpg"},
 	{"title": "Витрина", "scene": "res://scenes/showcase.tscn", "thumb": "res://assets/ui/hub/showcase.jpg"},
+	{"title": "Замок", "scene": "res://scenes/town_test.tscn", "thumb": "res://assets/ui/hub/town_test.jpg"},  # 199
 ]
 const TILE := Vector2(480, 270)
 const GAP := 28
@@ -30,7 +31,7 @@ func _ready() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 	var grid := GridContainer.new()
-	grid.columns = 3
+	grid.columns = 2
 	grid.add_theme_constant_override("h_separation", GAP)
 	grid.add_theme_constant_override("v_separation", GAP)
 	column.add_child(grid)

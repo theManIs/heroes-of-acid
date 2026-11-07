@@ -1,0 +1,337 @@
+extends Node3D
+## 199: экран замка, макет без генерации — город из примитивов Godot по референсу
+## references/town/castle-panorama.jpg. Взгляд со стены: площадь с навесами и колодцем, фахверковые дома,
+## церковь со шпилем, замок на холме, река с мостом, мельница, ели, горы. Только композиция и масштаб;
+## по этому макету потом решаем, какие объекты генерировать и какими промптами.
+## Запуск: godot --path game res://scenes/town_test.tscn
+
+const HUB_BACK := preload("res://scenes/hub_back.gd")
+const SEED := 199
+
+const STONE := Color(0.46, 0.45, 0.43)
+const STONE_DARK := Color(0.33, 0.32, 0.31)
+const PLASTER := Color(0.7, 0.64, 0.53)
+const TIMBER := Color(0.22, 0.16, 0.11)
+const ROOF := Color(0.3, 0.22, 0.18)
+const ROOF_GREY := Color(0.34, 0.33, 0.33)
+const DIRT := Color(0.4, 0.34, 0.26)
+const GRASS := Color(0.27, 0.31, 0.21)
+const FIR := Color(0.12, 0.19, 0.14)
+const BANNER := Color(0.45, 0.1, 0.08)
+const CLOTH := Color(0.74, 0.69, 0.6)
+const WATER := Color(0.32, 0.38, 0.42)
+const SNOW := Color(0.86, 0.87, 0.89)
+const ROCK := Color(0.4, 0.4, 0.42)
+
+var _rng := RandomNumberGenerator.new()
+var _materials := {}
+
+
+func _ready() -> void:
+	_rng.seed = SEED
+	_environment()
+	_camera()
+	_ground()
+	_wall()
+	_square()
+	_houses()
+	_church()
+	_castle()
+	_river_and_bridge()
+	_windmill()
+	_forest()
+	_mountains()
+	HUB_BACK.add(self)
+
+
+# --- общее -------------------------------------------------------------------
+
+func _mat(color: Color) -> StandardMaterial3D:
+	if not _materials.has(color):
+		var m := StandardMaterial3D.new()
+		m.albedo_color = color
+		m.roughness = 0.9
+		_materials[color] = m
+	return _materials[color]
+
+
+func _add(mesh: Mesh, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.material_override = _mat(color)
+	node.position = pos
+	node.rotation.y = rot_y
+	parent.add_child(node)
+	return node
+
+
+func _box(size: Vector3, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	return _add(mesh, color, pos + Vector3(0, size.y * 0.5, 0), rot_y, parent)
+
+
+func _cone(radius: float, height: float, color: Color, pos: Vector3, sides := 8, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = 0.0
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	return _add(mesh, color, pos + Vector3(0, height * 0.5, 0), 0.0, parent)
+
+
+func _cylinder(radius: float, height: float, color: Color, pos: Vector3, sides := 12, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	mesh.rings = 1
+	return _add(mesh, color, pos + Vector3(0, height * 0.5, 0), 0.0, parent)
+
+
+## Двускатная крыша над коробкой size (конёк вдоль X).
+func _gable(size: Vector3, height: float, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := PrismMesh.new()
+	mesh.size = Vector3(size.z + 0.6, height, size.x + 0.6)
+	var node := _add(mesh, color, pos + Vector3(0, size.y + height * 0.5, 0), rot_y, parent)
+	node.rotation.y = rot_y + PI * 0.5
+	return node
+
+
+# --- окружение -----------------------------------------------------------------
+
+func _environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()  # пасмурно: серо-голубое небо, низкий контраст
+	sky_mat.sky_top_color = Color(0.42, 0.45, 0.5)
+	sky_mat.sky_horizon_color = Color(0.68, 0.69, 0.7)
+	sky_mat.ground_horizon_color = Color(0.5, 0.5, 0.5)
+	sky_mat.ground_bottom_color = Color(0.3, 0.3, 0.3)
+	sky_mat.sun_angle_max = 0.0
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.8
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true  # воздушная перспектива: дальние горы и замок светлее
+	env.fog_light_color = Color(0.66, 0.67, 0.69)
+	env.fog_density = 0.0016
+	env.fog_sky_affect = 0.0
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-38, -30, 0)
+	sun.light_energy = 0.75
+	sun.light_color = Color(0.92, 0.9, 0.86)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 260.0
+	add_child(sun)
+
+
+func _camera() -> void:
+	var camera := Camera3D.new()
+	camera.fov = 58.0
+	camera.far = 1500.0
+	add_child(camera)
+	camera.look_at_from_position(Vector3(0, 14.5, 9), Vector3(3, 3, -100))
+	camera.current = true
+
+
+func _ground() -> void:
+	var grass := PlaneMesh.new()
+	grass.size = Vector2(1400, 1400)
+	_add(grass, GRASS, Vector3(0, -0.05, -500))
+	var square := PlaneMesh.new()
+	square.size = Vector2(64, 46)
+	_add(square, DIRT, Vector3(0, 0.0, -26))
+
+
+# --- передний план: стена со знамёнами -------------------------------------------
+
+func _wall() -> void:
+	_box(Vector3(70, 11, 3), STONE_DARK, Vector3(0, 0, 4))
+	for i in range(-12, 13):  # зубцы
+		if i % 2 == 0:
+			_box(Vector3(1.1, 0.9, 1.2), STONE, Vector3(i * 1.6, 11, 3.0))
+	for side in [-1, 1]:  # края башен по бокам кадра
+		_box(Vector3(5, 30, 5), STONE, Vector3(side * 13.5, 0, 1.5))
+		_box(Vector3(5.0, 0.2, 0.2), TIMBER, Vector3(side * 10.5, 19.6, -1.5))
+		var banner := _box(Vector3(1.8, 8.5, 0.08), BANNER, Vector3(side * 9.0, 11.0, -1.5))
+		banner.name = "Banner"
+
+
+# --- рыночная площадь ---------------------------------------------------------------
+
+func _square() -> void:
+	_cylinder(1.6, 1.0, STONE, Vector3(5, 0, -24))  # колодец
+	for x in [-1.2, 1.2]:
+		_box(Vector3(0.25, 2.6, 0.25), TIMBER, Vector3(5 + x, 1.0, -24))
+	_gable(Vector3(3.6, 0, 3.6), 1.3, ROOF, Vector3(5, 3.6, -24))
+	var stalls := [Vector3(-18, 0, -14), Vector3(-11, 0, -12), Vector3(-4, 0, -12), Vector3(15, 0, -14),
+		Vector3(21, 0, -18), Vector3(-20, 0, -28), Vector3(18, 0, -30), Vector3(10, 0, -34)]
+	for p: Vector3 in stalls:
+		var yaw := _rng.randf_range(-0.3, 0.3)
+		for corner in [Vector3(-1.8, 0, -1.2), Vector3(1.8, 0, -1.2), Vector3(-1.8, 0, 1.2), Vector3(1.8, 0, 1.2)]:
+			_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
+		var canopy := _box(Vector3(4.2, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
+		canopy.rotation.x = -0.12
+		_box(Vector3(3.2, 0.9, 1.0), TIMBER, p + Vector3(0, 0, 0.4).rotated(Vector3.UP, yaw), yaw)  # прилавок
+	for p in [Vector3(0, 0, -16), Vector3(9, 0, -19), Vector3(-7, 0, -30)]:  # телеги и бочки
+		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), _rng.randf_range(-1, 1))
+		for w in [-0.8, 0.8]:
+			var wheel := _cylinder(0.55, 0.15, TIMBER, p + Vector3(w, 0.0, 0.75), 10)
+			wheel.rotation.x = PI * 0.5
+			wheel.position.y = 0.55
+		_cylinder(0.4, 0.9, TIMBER, p + Vector3(2.0, 0, -0.8), 10)
+
+
+# --- дома ---------------------------------------------------------------------------------
+
+## Фахверковый дом: штукатурка, тёмные брусья по углам и по этажам, двускатная крыша.
+func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF) -> void:
+	var house := Node3D.new()
+	house.position = pos
+	house.rotation.y = yaw
+	add_child(house)
+	_box(size, PLASTER, Vector3.ZERO, 0.0, house)
+	for x in [-0.5, 0.5]:  # угловые стойки
+		for z in [-0.5, 0.5]:
+			_box(Vector3(0.35, size.y, 0.35), TIMBER, Vector3(x * size.x, 0, z * size.z), 0.0, house)
+	var floors := int(size.y / 3.2)
+	for f in range(1, floors + 1):  # пояса этажей
+		_box(Vector3(size.x + 0.1, 0.3, size.z + 0.1), TIMBER, Vector3(0, f * 3.2 - 0.15, 0), 0.0, house)
+	for i in range(-1, 2):  # стойки фасада
+		_box(Vector3(0.25, size.y, size.z + 0.08), TIMBER, Vector3(i * size.x * 0.25, 0, 0), 0.0, house)
+	_gable(size, size.x * 0.45, roof, Vector3.ZERO, 0.0, house)
+
+
+func _houses() -> void:
+	# Ряд у площади — крупные, ближе к камере; дальше — мельче и гуще, по склону к замку.
+	var front := [[Vector3(-26, 0, -54), Vector3(12, 9, 8)], [Vector3(-11, 0, -56), Vector3(9, 8, 8)],
+		[Vector3(2, 0, -57), Vector3(10, 9, 8)], [Vector3(17, 0, -54), Vector3(9, 8, 8)],
+		[Vector3(34, 0, -46), Vector3(11, 10, 9)], [Vector3(-38, 0, -40), Vector3(9, 8, 8)]]
+	for h: Array in front:
+		_house(h[0], h[1], _rng.randf_range(-0.12, 0.12) + PI)
+	for i in 40:
+		var z := _rng.randf_range(-68, -150)
+		var x := _rng.randf_range(-80, 80)
+		if absf(x + 8) < 12 and z < -75 and z > -110:
+			continue  # место церкви
+		var y := _hill_height(Vector2(x, z))
+		var s := Vector3(_rng.randf_range(6, 10), _rng.randf_range(6, 10), _rng.randf_range(6, 9))
+		_house(Vector3(x, y, z), s, _rng.randf_range(-0.5, 0.5) + PI, ROOF if _rng.randf() < 0.7 else ROOF_GREY)
+
+
+# --- церковь ---------------------------------------------------------------------------------
+
+func _church() -> void:
+	var base := Vector3(-8, 0, -92)
+	_box(Vector3(12, 14, 26), STONE, base)
+	_gable(Vector3(12, 14, 26), 7, ROOF_GREY, base, PI * 0.5)
+	_box(Vector3(6, 26, 6), STONE, base + Vector3(0, 0, 14))
+	_cone(4.6, 16, ROOF_GREY, base + Vector3(0, 26, 14), 4)
+
+
+# --- замок на холме -------------------------------------------------------------------------------
+
+## Высота холма замка в точке (для домов на склоне).
+func _hill_height(p: Vector2) -> float:
+	var d := p.distance_to(Vector2(26, -175))
+	return maxf(0.0, 34.0 * (1.0 - d / 85.0))
+
+
+func _castle() -> void:
+	var hill := CylinderMesh.new()
+	hill.top_radius = 30.0
+	hill.bottom_radius = 85.0
+	hill.height = 34.0
+	hill.radial_segments = 20
+	_add(hill, GRASS, Vector3(26, 17, -175))
+	var top := Vector3(26, 34, -178)
+	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, 14))  # куртины
+	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, -14))
+	_box(Vector3(3, 12, 28), STONE, top + Vector3(-30, 0, 0))
+	_box(Vector3(3, 12, 28), STONE, top + Vector3(30, 0, 0))
+	for corner in [Vector3(-30, 0, 14), Vector3(30, 0, 14), Vector3(-30, 0, -14), Vector3(30, 0, -14)]:
+		_cylinder(4, 20, STONE, top + corner)
+		_cone(4.8, 7, ROOF_GREY, top + corner + Vector3(0, 20, 0))
+	_box(Vector3(14, 30, 14), STONE, top + Vector3(-4, 0, -2))  # донжон
+	_cone(10, 10, ROOF_GREY, top + Vector3(-4, 30, -2), 4)
+	_box(Vector3(9, 22, 9), STONE, top + Vector3(14, 0, 2))
+	_cone(6.5, 8, ROOF_GREY, top + Vector3(14, 22, 2), 4)
+	_box(Vector3(30, 14, 12), STONE_DARK, top + Vector3(6, 0, 4))  # палаты
+	_gable(Vector3(30, 14, 12), 5, ROOF_GREY, top + Vector3(6, 0, 4))
+	for x in [-18, 4]:  # знамёна на стене замка
+		_box(Vector3(2.0, 6, 0.1), BANNER, top + Vector3(x, 5, 15.6))
+	_box(Vector3(10, 14, 10), STONE, Vector3(78, 6, -120))  # отдельная башня справа
+	_cone(7, 6, ROOF_GREY, Vector3(78, 20, -120), 4)
+
+
+# --- река, мост, мельница ----------------------------------------------------------------------------
+
+func _river_and_bridge() -> void:
+	var river := PlaneMesh.new()
+	river.size = Vector2(26, 260)
+	var water := _add(river, WATER, Vector3(-66, 0.05, -90))
+	water.rotation.y = 0.35
+	var bridge := Node3D.new()
+	bridge.position = Vector3(-62, 0, -70)
+	bridge.rotation.y = 0.35 + PI * 0.5
+	add_child(bridge)
+	_box(Vector3(34, 1.5, 6), STONE, Vector3(0, 6, 0), 0.0, bridge)
+	for x in [-11, 0, 11]:
+		_box(Vector3(2.5, 6, 6), STONE, Vector3(x, 0, 0), 0.0, bridge)
+
+
+func _windmill() -> void:
+	var base := Vector3(-70, 0, -150)
+	var y := 10.0
+	var knoll := CylinderMesh.new()
+	knoll.top_radius = 10.0
+	knoll.bottom_radius = 30.0
+	knoll.height = y
+	_add(knoll, GRASS, base + Vector3(0, y * 0.5, 0))
+	_cylinder(3.0, 10, STONE, base + Vector3(0, y, 0), 10)
+	_cone(3.6, 4, ROOF, base + Vector3(0, y + 10, 0), 10)
+	var hub := base + Vector3(0, y + 9, 3.4)
+	for i in 4:
+		var blade := _box(Vector3(1.2, 9, 0.2), CLOTH, hub, 0.0)
+		blade.position = hub
+		blade.rotation = Vector3(0, 0, i * PI * 0.5 + 0.4)
+		blade.translate_object_local(Vector3(0, 4.5, 0))
+
+
+# --- ели ---------------------------------------------------------------------------------------------
+
+func _fir(pos: Vector3, height: float) -> void:
+	_cylinder(0.3, height * 0.2, TIMBER, pos, 6)
+	for i in 3:
+		var r := height * (0.28 - i * 0.07)
+		_cone(r, height * 0.45, FIR, pos + Vector3(0, height * (0.15 + i * 0.22), 0), 7)
+
+
+func _forest() -> void:
+	for p in [Vector3(-26, 0, -6), Vector3(-29, 0, -12), Vector3(27, 0, -8), Vector3(29, 0, -20), Vector3(-30, 0, -22)]:
+		_fir(p, _rng.randf_range(10, 14))
+	for i in 160:
+		var x := _rng.randf_range(-160, 160)
+		var z := _rng.randf_range(-70, -320)
+		if absf(x) < 50 and z > -150:
+			continue  # город
+		var y := _hill_height(Vector2(x, z))
+		_fir(Vector3(x, y, z), _rng.randf_range(9, 16))
+
+
+# --- горы ----------------------------------------------------------------------------------------------
+
+func _mountains() -> void:
+	var peaks := [[Vector3(-210, 0, -520), 180.0, 150.0], [Vector3(-90, 0, -600), 220.0, 130.0],
+		[Vector3(170, 0, -540), 200.0, 170.0], [Vector3(300, 0, -620), 240.0, 140.0], [Vector3(40, 0, -700), 260.0, 120.0]]
+	for p: Array in peaks:
+		_cone(p[1], p[2], ROCK, p[0], 9)
+		_cone(p[1] * 0.32, p[2] * 0.32, SNOW, p[0] + Vector3(0, p[2] * 0.68, 0), 9)

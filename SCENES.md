@@ -66,3 +66,5 @@
 Кнопка альтернативы — стойка со щитом: щит перед собой, ход вдвое меньше, удар в щит, «Защита» — присед за щит, свой короткий удар.
 Тест существа: `godot --path game res://scenes/creature_test.tscn -- --creature=militiaman2`;
 витрина только этого существа: `godot --path game res://scenes/showcase.tscn -- --creature=militiaman2`.
+Экран замка, макет из примитивов Godot (задача 199): взгляд со стены на площадь, дома, церковь, замок на холме, горы — композиция по `references/town/castle-panorama.jpg`, без генерации:
+`godot --path game res://scenes/town_test.tscn`.
