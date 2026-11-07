@@ -231,48 +231,86 @@ func _square() -> void:
 # --- дома ---------------------------------------------------------------------------------
 
 ## Фахверковый дом: штукатурка, тёмные брусья по углам и по этажам, двускатная крыша.
-func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF) -> void:
+func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF, gable_front := false, jetty := false) -> void:
+	if gable_front:  # щипцом к улице: тот же дом, развёрнутый на 90°
+		size = Vector3(size.z, size.y, size.x)
+		yaw += PI * 0.5
 	var house := Node3D.new()
 	house.position = pos
 	house.rotation.y = yaw
 	add_child(house)
-	_box(size, PLASTER, Vector3.ZERO, 0.0, house)
+	var lower := size if not jetty else Vector3(size.x, size.y * 0.5, size.z)
+	_box(lower, PLASTER, Vector3.ZERO, 0.0, house)
+	if jetty:  # верхний этаж нависает над нижним — как у фахверка на референсе
+		var upper := Vector3(size.x + 0.9, size.y * 0.5, size.z + 0.9)
+		_box(upper, PLASTER, Vector3(0, size.y * 0.5, 0), 0.0, house)
+		_box(Vector3(upper.x + 0.1, 0.35, upper.z + 0.1), TIMBER, Vector3(0, size.y * 0.5 - 0.1, 0), 0.0, house)
+	var top := size if not jetty else Vector3(size.x + 0.9, size.y, size.z + 0.9)
 	for x in [-0.5, 0.5]:  # угловые стойки
 		for z in [-0.5, 0.5]:
-			_box(Vector3(0.35, size.y, 0.35), TIMBER, Vector3(x * size.x, 0, z * size.z), 0.0, house)
+			_box(Vector3(0.35, size.y, 0.35), TIMBER, Vector3(x * top.x, 0, z * top.z), 0.0, house)
 	var floors := int(size.y / 3.2)
 	for f in range(1, floors + 1):  # пояса этажей
-		_box(Vector3(size.x + 0.1, 0.3, size.z + 0.1), TIMBER, Vector3(0, f * 3.2 - 0.15, 0), 0.0, house)
+		_box(Vector3(top.x + 0.1, 0.3, top.z + 0.1), TIMBER, Vector3(0, f * 3.2 - 0.15, 0), 0.0, house)
 	for i in range(-1, 2):  # стойки фасада
-		_box(Vector3(0.25, size.y, size.z + 0.08), TIMBER, Vector3(i * size.x * 0.25, 0, 0), 0.0, house)
-	_gable(size, size.x * 0.45, roof, Vector3.ZERO, 0.0, house)
+		_box(Vector3(0.25, size.y, top.z + 0.08), TIMBER, Vector3(i * top.x * 0.25, 0, 0), 0.0, house)
+	_gable(top, top.x * 0.5, roof, Vector3.ZERO, 0.0, house)
+
+
+## Улица от a к b: дома по обе стороны лицом к улице, к концу мельче; разная высота, часть щипцом.
+func _street(a: Vector3, b: Vector3, count: int) -> void:
+	var along := (b - a).normalized()
+	var across := along.cross(Vector3.UP)
+	var face := atan2(along.x, along.z)
+	for i in count:
+		var t := (i + 0.5) / count
+		for side in [-1.0, 1.0]:
+			if _rng.randf() < 0.15:
+				continue  # просвет между домами
+			var p: Vector3 = a.lerp(b, t) + across * side * _rng.randf_range(6.5, 8.0)
+			p.y = _hill_height(Vector2(p.x, p.z))
+			var k := 1.0 - t * 0.35
+			var s := Vector3(_rng.randf_range(7, 9), _rng.randf_range(7, 11), _rng.randf_range(6, 8)) * k
+			_house(p, s, face + side * PI * 0.5 + _rng.randf_range(-0.15, 0.15),
+				ROOF if _rng.randf() < 0.75 else ROOF_GREY, _rng.randf() < 0.35, _rng.randf() < 0.4)
 
 
 func _houses() -> void:
-	# Ряд у площади — крупные, ближе к камере; дальше — мельче и гуще, по склону к замку.
-	var front := [[Vector3(-26, 0, -54), Vector3(12, 9, 8)], [Vector3(-11, 0, -56), Vector3(9, 8, 8)],
-		[Vector3(2, 0, -57), Vector3(10, 9, 8)], [Vector3(17, 0, -54), Vector3(9, 8, 8)],
-		[Vector3(34, 0, -46), Vector3(11, 10, 9)], [Vector3(-38, 0, -40), Vector3(9, 8, 8)]]
-	for h: Array in front:
-		_house(h[0], h[1], _rng.randf_range(-0.12, 0.12) + PI)
-	for i in 40:
-		var z := _rng.randf_range(-68, -150)
-		var x := _rng.randf_range(-80, 80)
-		if absf(x + 8) < 12 and z < -75 and z > -110:
-			continue  # место церкви
-		var y := _hill_height(Vector2(x, z))
-		var s := Vector3(_rng.randf_range(6, 10), _rng.randf_range(6, 10), _rng.randf_range(6, 9))
-		_house(Vector3(x, y, z), s, _rng.randf_range(-0.5, 0.5) + PI, ROOF if _rng.randf() < 0.7 else ROOF_GREY)
+	# Крупные дома по краям площади развёрнуты к центру и обрамляют кадр, как на референсе.
+	_house(Vector3(-31, 0, -24), Vector3(11, 12, 10), PI + 0.8, ROOF, false, true)
+	_house(Vector3(-25, 0, -42), Vector3(9, 10, 9), PI + 0.4, ROOF, true)
+	_house(Vector3(33, 0, -28), Vector3(12, 13, 10), PI - 0.85, ROOF, false, true)
+	_house(Vector3(27, 0, -45), Vector3(9, 10, 8), PI - 0.45, ROOF_GREY, true)
+	# Дальняя сторона площади: разная высота, часть щипцом к площади, лёгкий разворот.
+	_house(Vector3(-12, 0, -55), Vector3(9, 9, 8), PI + 0.15, ROOF, false, true)
+	_house(Vector3(-2, 0, -58), Vector3(7, 11, 8), PI - 0.1, ROOF, true)
+	_house(Vector3(8, 0, -56), Vector3(10, 8, 8), PI + 0.2, ROOF_GREY)
+	_house(Vector3(17, 0, -61), Vector3(7, 10, 7), PI - 0.25, ROOF, true, true)
+	# Две улицы уводят взгляд: влево к церкви, вправо вверх к замку.
+	_street(Vector3(-8, 0, -66), Vector3(-34, 0, -118), 6)
+	_street(Vector3(14, 0, -68), Vector3(30, 0, -132), 7)
+	# Склон замка: дома по горизонталям холма, лицом вниз по склону.
+	for i in 20:
+		var angle := _rng.randf_range(-1.3, 1.3)
+		var r := _rng.randf_range(42, 72)
+		var p := Vector3(26 + sin(angle) * r, 0, -175 + cos(angle) * r)
+		p.y = _hill_height(Vector2(p.x, p.z))
+		var s := Vector3(_rng.randf_range(6, 8), _rng.randf_range(6, 9), _rng.randf_range(5, 7))
+		_house(p, s, angle + PI + _rng.randf_range(-0.2, 0.2), ROOF if _rng.randf() < 0.7 else ROOF_GREY, _rng.randf() < 0.3)
 
 
 # --- церковь ---------------------------------------------------------------------------------
 
 func _church() -> void:
-	var base := Vector3(-8, 0, -92)
-	_box(Vector3(12, 14, 26), STONE, base)
-	_gable(Vector3(12, 14, 26), 7, ROOF_GREY, base, PI * 0.5)
-	_box(Vector3(6, 26, 6), STONE, base + Vector3(0, 0, 14))
-	_cone(4.6, 16, ROOF_GREY, base + Vector3(0, 26, 14), 4)
+	# В конце левой улицы, развёрнута к площади наискось: башня со шпилем — ближе к зрителю.
+	var church := Node3D.new()
+	church.position = Vector3(-24, 0, -112)
+	church.rotation.y = 0.45
+	add_child(church)
+	_box(Vector3(12, 14, 26), STONE, Vector3.ZERO, 0.0, church)
+	_gable(Vector3(12, 14, 26), 7, ROOF_GREY, Vector3.ZERO, PI * 0.5, church)
+	_box(Vector3(6, 26, 6), STONE, Vector3(0, 0, 14), 0.0, church)
+	_cone(4.6, 16, ROOF_GREY, Vector3(0, 26, 14), 4, church)
 
 
 # --- замок на холме -------------------------------------------------------------------------------
@@ -301,7 +339,10 @@ func _hills() -> void:
 
 
 func _castle() -> void:
-	var top := Vector3(26, 34, -178)
+	var top := Vector3(26, 31, -178)
+	# Основание из скалы и кладки уходит в холм: вершина нарисованного холма уже, чем макет, — без него замок висит.
+	_box(Vector3(64, 16, 32), STONE_DARK, top + Vector3(0, -16, 0))
+	_box(Vector3(80, 10, 44), ROCK, top + Vector3(0, -24, 0))
 	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, 14))  # куртины
 	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, -14))
 	_box(Vector3(3, 12, 28), STONE, top + Vector3(-30, 0, 0))
