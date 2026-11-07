@@ -29,6 +29,10 @@ const ROCK := Color(0.4, 0.4, 0.42)
 
 var _rng := RandomNumberGenerator.new()
 var _materials := {}
+var _root: Node3D = self  # куда добавляются примитивы: нижний город строится в развёрнутом узле
+## Нижний город (площадь, дома, улицы, церковь) развёрнут относительно взгляда, как на референсе: фасады под углом.
+const TOWN_TURN := deg_to_rad(-35.0)
+const TOWN_PIVOT := Vector3(0, 0, -40)
 
 
 var _layout := false  # кадр без города для подложки
@@ -50,14 +54,22 @@ func _ready() -> void:
 		_forest()
 		_mountains()
 	if not _layout:
-		_wall()
+		var town := Node3D.new()  # нижний город — развёрнут вокруг середины площади
+		town.position = TOWN_PIVOT
+		town.rotation.y = TOWN_TURN
+		add_child(town)
+		_root = Node3D.new()
+		_root.position = -TOWN_PIVOT
+		town.add_child(_root)
 		_square()
 		_houses()
 		_church()
+		_front_firs()
+		_root = self
+		_hill_houses()
 		_castle()
 		_bridge()
 		_windmill()
-		_front_firs()
 	if not _layout:
 		HUB_BACK.add(self)
 
@@ -86,7 +98,8 @@ func _mat(color: Color) -> StandardMaterial3D:
 	return _materials[color]
 
 
-func _add(mesh: Mesh, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+func _add(mesh: Mesh, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = null) -> MeshInstance3D:
+	parent = parent if parent else _root
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.material_override = _mat(color)
@@ -96,13 +109,13 @@ func _add(mesh: Mesh, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D =
 	return node
 
 
-func _box(size: Vector3, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+func _box(size: Vector3, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = null) -> MeshInstance3D:
 	var mesh := BoxMesh.new()
 	mesh.size = size
 	return _add(mesh, color, pos + Vector3(0, size.y * 0.5, 0), rot_y, parent)
 
 
-func _cone(radius: float, height: float, color: Color, pos: Vector3, sides := 8, parent: Node3D = self) -> MeshInstance3D:
+func _cone(radius: float, height: float, color: Color, pos: Vector3, sides := 8, parent: Node3D = null) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = 0.0
 	mesh.bottom_radius = radius
@@ -112,7 +125,7 @@ func _cone(radius: float, height: float, color: Color, pos: Vector3, sides := 8,
 	return _add(mesh, color, pos + Vector3(0, height * 0.5, 0), 0.0, parent)
 
 
-func _cylinder(radius: float, height: float, color: Color, pos: Vector3, sides := 12, parent: Node3D = self) -> MeshInstance3D:
+func _cylinder(radius: float, height: float, color: Color, pos: Vector3, sides := 12, parent: Node3D = null) -> MeshInstance3D:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
@@ -123,7 +136,7 @@ func _cylinder(radius: float, height: float, color: Color, pos: Vector3, sides :
 
 
 ## Двускатная крыша над коробкой size (конёк вдоль X).
-func _gable(size: Vector3, height: float, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = self) -> MeshInstance3D:
+func _gable(size: Vector3, height: float, color: Color, pos: Vector3, rot_y := 0.0, parent: Node3D = null) -> MeshInstance3D:
 	var mesh := PrismMesh.new()
 	mesh.size = Vector3(size.z + 0.6, height, size.x + 0.6)
 	var node := _add(mesh, color, pos + Vector3(0, size.y + height * 0.5, 0), rot_y, parent)
@@ -149,7 +162,7 @@ func _environment() -> void:
 		env.background_mode = Environment.BG_CANVAS
 		env.fog_enabled = false
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.8
+	env.ambient_light_energy = 0.5
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = not _painted  # воздушная перспектива: дальние горы и замок светлее
 	env.fog_light_color = Color(0.66, 0.67, 0.69)
@@ -159,8 +172,8 @@ func _environment() -> void:
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-38, -30, 0)
-	sun.light_energy = 0.75
+	sun.rotation_degrees = Vector3(-34, -55, 0)  # сбоку-слева: фасад и боковая стена домов различаются по свету
+	sun.light_energy = 1.15
 	sun.light_color = Color(0.92, 0.9, 0.86)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 260.0
@@ -238,7 +251,7 @@ func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF, gable_front :
 	var house := Node3D.new()
 	house.position = pos
 	house.rotation.y = yaw
-	add_child(house)
+	_root.add_child(house)
 	var lower := size if not jetty else Vector3(size.x, size.y * 0.5, size.z)
 	_box(lower, PLASTER, Vector3.ZERO, 0.0, house)
 	if jetty:  # верхний этаж нависает над нижним — как у фахверка на референсе
@@ -268,7 +281,8 @@ func _street(a: Vector3, b: Vector3, count: int) -> void:
 			if _rng.randf() < 0.15:
 				continue  # просвет между домами
 			var p: Vector3 = a.lerp(b, t) + across * side * _rng.randf_range(6.5, 8.0)
-			p.y = _hill_height(Vector2(p.x, p.z))
+			var world := TOWN_PIVOT + (p - TOWN_PIVOT).rotated(Vector3.UP, TOWN_TURN) if _root != self else p
+			p.y = _hill_height(Vector2(world.x, world.z))
 			var k := 1.0 - t * 0.35
 			var s := Vector3(_rng.randf_range(7, 9), _rng.randf_range(7, 11), _rng.randf_range(6, 8)) * k
 			_house(p, s, face + side * PI * 0.5 + _rng.randf_range(-0.15, 0.15),
@@ -289,6 +303,11 @@ func _houses() -> void:
 	# Две улицы уводят взгляд: влево к церкви, вправо вверх к замку.
 	_street(Vector3(-8, 0, -66), Vector3(-34, 0, -118), 6)
 	_street(Vector3(14, 0, -68), Vector3(30, 0, -132), 7)
+
+
+
+## Дома на склоне замка — вне развёрнутого города: стоят на нарисованном холме.
+func _hill_houses() -> void:
 	# Склон замка: дома по горизонталям холма, лицом вниз по склону.
 	for i in 20:
 		var angle := _rng.randf_range(-1.3, 1.3)
@@ -306,7 +325,7 @@ func _church() -> void:
 	var church := Node3D.new()
 	church.position = Vector3(-24, 0, -112)
 	church.rotation.y = 0.45
-	add_child(church)
+	_root.add_child(church)
 	_box(Vector3(12, 14, 26), STONE, Vector3.ZERO, 0.0, church)
 	_gable(Vector3(12, 14, 26), 7, ROOF_GREY, Vector3.ZERO, PI * 0.5, church)
 	_box(Vector3(6, 26, 6), STONE, Vector3(0, 0, 14), 0.0, church)

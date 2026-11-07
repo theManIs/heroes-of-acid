@@ -2076,3 +2076,7 @@ town_test.gd — режимы --layout и подложка (BG_CANVAS, слой 
 ## 2026-11-08 — 200: композиция застройки
 
 town_test.gd — _house(gable_front, jetty), _street, новые _houses, церковь наискось, основание замка.
+
+## 2026-11-08 — 200: разворот города, без стены
+
+town_test.gd — _root для примитивов, TOWN_TURN −35°/TOWN_PIVOT, _hill_houses вне разворота, высоты улиц по миру, без _wall, солнце сбоку.
