@@ -28,10 +28,7 @@ const ROCK := Color(0.4, 0.4, 0.42)
 
 var _rng := RandomNumberGenerator.new()
 var _materials := {}
-var _root: Node3D = self  # куда добавляются примитивы: нижний город строится в развёрнутом узле
-## Нижний город (площадь, дома, улицы, церковь) развёрнут относительно взгляда, как на референсе: фасады под углом.
-const TOWN_TURN := deg_to_rad(-35.0)
-const TOWN_PIVOT := Vector3(0, 0, -40)
+var _root: Node3D = self  # куда добавляются примитивы
 const TAVERN_YAW := -0.85  # длинная сторона к площади, развёрнута влево — как на v2
 const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
@@ -55,19 +52,7 @@ func _ready() -> void:
 		_forest()
 		_mountains()
 	if not _layout:
-		var town := Node3D.new()  # нижний город — развёрнут вокруг середины площади
-		town.position = TOWN_PIVOT
-		town.rotation.y = TOWN_TURN
-		add_child(town)
-		_root = Node3D.new()
-		_root.position = -TOWN_PIVOT
-		town.add_child(_root)
-		_church()
-		_root = self
 		_v2_buildings()
-		_castle()
-		_bridge()
-		_windmill()
 	if not _layout:
 		HUB_BACK.add(self)
 
@@ -261,27 +246,13 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
 
 
-## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg (вне развёрнутого старого макета).
+## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg 
 func _v2_buildings() -> void:
 	_model("res://assets/town/hall.glb", Vector3(-19, 0, -23), 12.0, HALL_YAW)  # 2. Ратуша
 	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 
 
-# --- церковь ---------------------------------------------------------------------------------
-
-func _church() -> void:
-	# В конце левой улицы, развёрнута к площади наискось: башня со шпилем — ближе к зрителю.
-	var church := Node3D.new()
-	church.position = Vector3(-24, 0, -112)
-	church.rotation.y = 0.45
-	_root.add_child(church)
-	_box(Vector3(12, 14, 26), STONE, Vector3.ZERO, 0.0, church)
-	_gable(Vector3(12, 14, 26), 7, ROOF_GREY, Vector3.ZERO, PI * 0.5, church)
-	_box(Vector3(6, 26, 6), STONE, Vector3(0, 0, 14), 0.0, church)
-	_cone(4.6, 16, ROOF_GREY, Vector3(0, 26, 14), 4, church)
-
-
-# --- замок на холме -------------------------------------------------------------------------------
+# --- холмы (только без подложки) -------------------------------------------------------------------------------
 
 ## Высота холма замка в точке (для домов на склоне).
 func _hill_height(p: Vector2) -> float:
@@ -306,60 +277,13 @@ func _hills() -> void:
 	_add(knoll, GRASS, Vector3(-70, 5, -150))
 
 
-func _castle() -> void:
-	var top := Vector3(26, 31, -178)
-	# Основание из скалы и кладки уходит в холм: вершина нарисованного холма уже, чем макет, — без него замок висит.
-	_box(Vector3(64, 16, 32), STONE_DARK, top + Vector3(0, -16, 0))
-	_box(Vector3(80, 10, 44), ROCK, top + Vector3(0, -24, 0))
-	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, 14))  # куртины
-	_box(Vector3(60, 12, 3), STONE, top + Vector3(0, 0, -14))
-	_box(Vector3(3, 12, 28), STONE, top + Vector3(-30, 0, 0))
-	_box(Vector3(3, 12, 28), STONE, top + Vector3(30, 0, 0))
-	for corner in [Vector3(-30, 0, 14), Vector3(30, 0, 14), Vector3(-30, 0, -14), Vector3(30, 0, -14)]:
-		_cylinder(4, 20, STONE, top + corner)
-		_cone(4.8, 7, ROOF_GREY, top + corner + Vector3(0, 20, 0))
-	_box(Vector3(14, 30, 14), STONE, top + Vector3(-4, 0, -2))  # донжон
-	_cone(10, 10, ROOF_GREY, top + Vector3(-4, 30, -2), 4)
-	_box(Vector3(9, 22, 9), STONE, top + Vector3(14, 0, 2))
-	_cone(6.5, 8, ROOF_GREY, top + Vector3(14, 22, 2), 4)
-	_box(Vector3(30, 14, 12), STONE_DARK, top + Vector3(6, 0, 4))  # палаты
-	_gable(Vector3(30, 14, 12), 5, ROOF_GREY, top + Vector3(6, 0, 4))
-	for x in [-18, 4]:  # знамёна на стене замка
-		_box(Vector3(2.0, 6, 0.1), BANNER, top + Vector3(x, 5, 15.6))
-	_box(Vector3(10, 14, 10), STONE, Vector3(78, 6, -120))  # отдельная башня справа
-	_cone(7, 6, ROOF_GREY, Vector3(78, 20, -120), 4)
-
-
-# --- река, мост, мельница ----------------------------------------------------------------------------
+# --- река ----------------------------------------------------------------------------
 
 func _river() -> void:
 	var river := PlaneMesh.new()
 	river.size = Vector2(26, 260)
 	var water := _add(river, WATER, Vector3(-66, 0.05, -90))
 	water.rotation.y = 0.35
-
-
-func _bridge() -> void:
-	var bridge := Node3D.new()
-	bridge.position = Vector3(-62, 0, -70)
-	bridge.rotation.y = 0.35 + PI * 0.5
-	add_child(bridge)
-	_box(Vector3(34, 1.5, 6), STONE, Vector3(0, 6, 0), 0.0, bridge)
-	for x in [-11, 0, 11]:
-		_box(Vector3(2.5, 6, 6), STONE, Vector3(x, 0, 0), 0.0, bridge)
-
-
-func _windmill() -> void:
-	var base := Vector3(-70, 0, -150)
-	var y := 10.0
-	_cylinder(3.0, 10, STONE, base + Vector3(0, y, 0), 10)
-	_cone(3.6, 4, ROOF, base + Vector3(0, y + 10, 0), 10)
-	var hub := base + Vector3(0, y + 9, 3.4)
-	for i in 4:
-		var blade := _box(Vector3(1.2, 9, 0.2), CLOTH, hub, 0.0)
-		blade.position = hub
-		blade.rotation = Vector3(0, 0, i * PI * 0.5 + 0.4)
-		blade.translate_object_local(Vector3(0, 4.5, 0))
 
 
 # --- ели ---------------------------------------------------------------------------------------------

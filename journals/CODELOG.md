@@ -2108,3 +2108,7 @@ town_test.gd — _square: навесы случайно в области с м�
 
 - `town/backdrop/v2.png`, `prompt_v2.md`; `cp town/backdrop/v2.png game/assets/town/backdrop.png` (v1 остаётся в `town/backdrop/v1.png`).
 - `game/scenes/town_test.gd`: таверна (36,0,-43) → (28,0,-33).
+
+### 2026-12-04 13:19 — задача 204: убран серый макет
+
+- `game/scenes/town_test.gd`: удалены `_church`, `_castle`, `_bridge`, `_windmill`, развёрнутый узел города и `TOWN_TURN`/`TOWN_PIVOT`; в `_ready` остались подложка и `_v2_buildings()`.
