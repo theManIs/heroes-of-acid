@@ -1,0 +1,7 @@
+# Кузница (206)
+
+Вложения: `town/buildings/forge/ref.png` (навес у ратуши на `castle-panorama-v2.jpg` — место и форма) и
+`town/buildings/hall/concept.png` (ратуша — материалы те же). Новый чат ChatGPT.
+Отдельная модель вплотную к правому торцу ратуши; солиднее навеса: горн, наковальня, своя труба (решение пользователя).
+
+The FIRST attached image shows a timber lean-to standing against the end wall of a stone house: use it for the shape and place. The SECOND image is that stone town hall: use the same materials and style. Create one isolated concept image of a SINGLE medieval blacksmith's forge built as a sturdy lean-to: heavy dark oak posts and beams with diagonal braces, a single-pitch roof of the same weathered grey-brown stone slate tiles sloping down towards the open front, a flat plain rough-stone back wall (this side will stand against the town hall), a low rubble-stone side wall on one end. Under the roof: a massive stone forge hearth with glowing coals and a leather bellows, a tall square stone chimney rising from the hearth well above the roof, an iron anvil on a thick wooden stump, a water quench barrel, a rack of hammers and tongs, a few iron bars. Solid and substantial, not a flimsy shed. Realistic, clean materials, no dirt, no moss, no people, no smoke. Three-quarter front view from slightly above showing the open front and one side, the whole structure inside the frame with generous empty margins. Plain light grey background, soft even overcast lighting, no ground, no cast shadow, no text. Generate the image itself.
