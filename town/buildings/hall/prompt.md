@@ -1,0 +1,6 @@
+# Ратуша (202)
+
+Вложение: `town/buildings/hall/ref.png` — кроп ратуши с `references/town/castle-panorama-v2.jpg` (каменный дом слева).
+Навес справа у дома не рисуем: там кузня, отдельная модель. Новый чат ChatGPT.
+
+Use the attached picture as the reference for this exact building. Create one isolated concept image of this SINGLE medieval town hall: a long one-storey house with thick walls of rough light-grey rubble stone and dressed stone corners, a steep roof of weathered grey-brown stone slate tiles with three small dormer windows with wooden grilles, a stone chimney, the left gable end upper part in dark vertical wooden planks with a small barred window, two arched wooden doors in stone frames on the long front wall, between them a red banner with a white cross, small barred windows, a bronze bell hanging in a small wooden frame next to the left door. NO lean-to porch or canopy on the right end: the right gable end is a plain stone wall. Realistic, clean materials, no dirt, no moss, no people, no smoke. Three-quarter front view from slightly above, showing the long front wall and the left gable end, the whole building inside the frame with generous empty margins. Plain light grey background, soft even overcast lighting, no ground, no cast shadow, no text. Generate the image itself.
