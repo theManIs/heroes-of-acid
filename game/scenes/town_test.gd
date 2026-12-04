@@ -33,6 +33,7 @@ var _root: Node3D = self  # куда добавляются примитивы: 
 ## Нижний город (площадь, дома, улицы, церковь) развёрнут относительно взгляда, как на референсе: фасады под углом.
 const TOWN_TURN := deg_to_rad(-35.0)
 const TOWN_PIVOT := Vector3(0, 0, -40)
+const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
 
 var _layout := false  # кадр без города для подложки
@@ -65,6 +66,7 @@ func _ready() -> void:
 		_houses()
 		_church()
 		_root = self
+		_v2_buildings()
 		_hill_houses()
 		_castle()
 		_bridge()
@@ -328,10 +330,7 @@ func _street(a: Vector3, b: Vector3, count: int) -> void:
 
 func _houses() -> void:
 	# Крупные дома по краям площади развёрнуты к центру и обрамляют кадр, как на референсе.
-	_model("res://assets/town/house1.glb", Vector3(-29, 0, -24), 16.0, PI * 0.5 + 0.9)  # 200: первый сгенерированный дом
 	_house(Vector3(-25, 0, -42), Vector3(9, 10, 9), PI + 0.4, ROOF, true)
-	_house(Vector3(33, 0, -28), Vector3(12, 13, 10), PI - 0.85, ROOF, false, true)
-	_house(Vector3(27, 0, -45), Vector3(9, 10, 8), PI - 0.45, ROOF_GREY, true)
 	# Дальняя сторона площади: разная высота, часть щипцом к площади, лёгкий разворот.
 	_house(Vector3(-12, 0, -55), Vector3(9, 9, 8), PI + 0.15, ROOF, false, true)
 	_house(Vector3(-2, 0, -58), Vector3(7, 11, 8), PI - 0.1, ROOF, true)
@@ -342,6 +341,11 @@ func _houses() -> void:
 	_street(Vector3(14, 0, -68), Vector3(30, 0, -132), 7)
 
 
+
+## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg (вне развёрнутого старого макета).
+func _v2_buildings() -> void:
+	_model("res://assets/town/hall.glb", Vector3(-19, 0, -23), 12.0, HALL_YAW)  # 2. Ратуша
+	_model("res://assets/town/house1.glb", Vector3(25, 0, -31), 16.0, PI * 0.5 - 0.55)  # 5. Таверна
 
 ## Дома на склоне замка — вне развёрнутого города: стоят на нарисованном холме.
 func _hill_houses() -> void:

@@ -2092,3 +2092,9 @@ town_test.gd — _square: навесы случайно в области с м�
 ## 2026-11-08 — 200: первый дом
 
 Новые: pipelines/town-chatgpt-tripo/{building.py,README.md}, town/buildings/house1/*, game/assets/town/house1.glb; town_test.gd — _model(); pipelines/README.md — строка.
+
+### 2026-12-04 13:06 — задача 202: ратуша
+
+- `town/buildings/hall/`: ref.png, prompt.md, concept.png (ChatGPT), model.glb + preview.webp + state.json (Tripo f4b0219a, 240 → 200).
+- `game/assets/town/hall.glb`: `pack_model.py town/buildings/hall/model.glb game/assets/town/hall.glb`.
+- `game/scenes/town_test.gd`: `HALL_YAW := -0.45`; новая `_v2_buildings()` (ратуша (-19,0,-23) 12 м; таверна house1 (25,0,-31) 16 м, PI*0.5-0.55), вызов после развёрнутого города; из `_houses()` убраны house1 (-29,-24) и серые дома (33,-28), (27,-45).
