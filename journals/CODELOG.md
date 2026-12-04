@@ -2118,3 +2118,7 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/forge/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo a690a426, 200 → 160).
 - `pack_model.py town/buildings/forge/model.glb game/assets/town/forge.glb`.
 - `game/scenes/town_test.gd`: `HALL_POS`, `FORGE_AT := Vector3(6, 0, -15.3)`, `FORGE_TURN := 0.0`; кузница в `_v2_buildings()` — `HALL_POS + FORGE_AT.rotated(UP, HALL_YAW)`, 9 м.
+
+### 2026-12-04 13:39 — задача 206: кузница перед фасадом
+
+- `game/scenes/town_test.gd`: `FORGE_AT` (6, 0, -15.3) → (7.8, 0, -4) — перед фасадом ратуши, правая половина.

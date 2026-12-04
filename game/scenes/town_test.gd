@@ -31,7 +31,7 @@ var _materials := {}
 var _root: Node3D = self  # куда добавляются примитивы
 const TAVERN_YAW := -0.85  # длинная сторона к площади, развёрнута влево — как на v2
 const HALL_POS := Vector3(-19, 0, -23)
-const FORGE_AT := Vector3(6, 0, -15.3)  # место кузни в осях ратуши: +X — к площади, −Z — правый торец
+const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ратуши: +X — к площади (перед фасадом), −Z — к правому торцу
 const FORGE_TURN := 0.0
 const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
@@ -252,7 +252,7 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 ## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg 
 func _v2_buildings() -> void:
 	_model("res://assets/town/hall.glb", HALL_POS, 12.0, HALL_YAW)  # 2. Ратуша
-	# 10. Кузница — вплотную к правому торцу ратуши (−Z модели ратуши), открытой стороной к площади, как ратуша.
+	# 10. Кузница — пристроена перед фасадом ратуши (решение пользователя), открытой стороной к площади.
 	_model("res://assets/town/forge.glb", HALL_POS + FORGE_AT.rotated(Vector3.UP, HALL_YAW), 9.0, HALL_YAW + FORGE_TURN)
 	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 
