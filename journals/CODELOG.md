@@ -2183,3 +2183,10 @@ town_test.gd — _square: навесы случайно в области с м�
 ### 2026-12-04 15:18 — задача 215: превью замка на экране прогонов
 
 - Скрытый прогон `-s res://_shot.gd`: сцена замка 1600×900, мышь в (400, 60), слой кнопки «Назад» скрыт, `await RenderingServer.frame_post_draw` (без него в кадр попадала кнопка) → PIL 640×360, JPEG 90 → `game/assets/ui/hub/town_test.jpg`.
+
+### 2026-12-04 15:25 — задача 216: ужать Windows-сборку
+
+- Разбор оглавления pck (`--export-pack`, парсер GDPC v4): hound/lab 242 МБ, текстуры новых существ по 10–16 МБ (4096, без сжатия).
+- `game/export_presets.cfg`: `exclude_filter="assets/creatures/hound/lab/*"`.
+- 36 `*.import` текстур в `game/assets/creatures/{hound,horse,houndmaster,rider,hammerer,hammerer2,militiaman2}`: `compress/mode=2`, `process/size_limit=2048` (правило 2026-10-23).
+- `Godot --headless --path game --import`; `--export-release "Windows Desktop"` → exe 322 МБ; zip -9 → 193 МБ.

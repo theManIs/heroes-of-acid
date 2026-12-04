@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0n8uh6mb3xt2"
-path="res://.godot/imported/lance_ORM_a8401da0-f548-4a56-849b-9a4c7603007b.jpg-d60c2844df430c975242be4ee77c730b.ctex"
+path.s3tc="res://.godot/imported/lance_ORM_a8401da0-f548-4a56-849b-9a4c7603007b.jpg-d60c2844df430c975242be4ee77c730b.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ca713bfa14c0d25771bf945b7f29c38b"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/creatures/rider/lance_ORM_a8401da0-f548-4a56-849b-9a4c7603007b.jpg"
-dest_files=["res://.godot/imported/lance_ORM_a8401da0-f548-4a56-849b-9a4c7603007b.jpg-d60c2844df430c975242be4ee77c730b.ctex"]
+dest_files=["res://.godot/imported/lance_ORM_a8401da0-f548-4a56-849b-9a4c7603007b.jpg-d60c2844df430c975242be4ee77c730b.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -39,5 +40,5 @@ process/premult_alpha=false
 process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
-process/size_limit=0
+process/size_limit=2048
 detect_3d/compress_to=1
