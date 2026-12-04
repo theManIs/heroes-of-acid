@@ -2122,3 +2122,9 @@ town_test.gd — _square: навесы случайно в области с м�
 ### 2026-12-04 13:39 — задача 206: кузница перед фасадом
 
 - `game/scenes/town_test.gd`: `FORGE_AT` (6, 0, -15.3) → (7.8, 0, -4) — перед фасадом ратуши, правая половина.
+
+### 2026-12-04 13:49 — задача 207: рынок
+
+- `town/buildings/market/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo d291a85b, 160 → 120).
+- `pack_model.py town/buildings/market/model.glb game/assets/town/market.glb`.
+- `game/scenes/town_test.gd`: `MARKET_YAW := 0.35 + PI * 0.5`; рынок в `_v2_buildings()` — (3, 0, -30), 8 м.
