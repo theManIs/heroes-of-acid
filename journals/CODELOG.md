@@ -2158,3 +2158,9 @@ town_test.gd — _square: навесы случайно в области с м�
 - `_environment()`: с подложкой ambient 0.85, солнце 0.8, `light_angular_distance` 1.5, `adjustment_saturation` 0.85; туман только без подложки.
 - `_model()` → `_skirt()`: шейдерное пятно контакта (мягкий прямоугольник) + MultiMesh кустов `_make_tuft()`, цвет из `_ground_color()` (пиксель подложки под точкой), unshaded, `vertex_color_is_srgb`.
 - Проверка: скрытые прогоны `-s res://_shot.gd` → кадр 1600×900.
+
+### 2026-12-04 14:36 — задача 212: псарня
+
+- `town/buildings/kennel/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo f3ae1594 40.0 → 0.0).
+- `pack_model.py town/buildings/kennel/model.glb game/assets/town/kennel.glb`; `Godot --headless --path game --import`.
+- `game/scenes/town_test.gd`: `KENNEL_POS := Vector3(25, 0, -23)`, `KENNEL_YAW := -1.15`; в `_v2_buildings()` — `_model(kennel.glb, KENNEL_POS, 6.0, KENNEL_YAW)`.

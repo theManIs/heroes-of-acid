@@ -42,6 +42,8 @@ const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ра�
 const FORGE_TURN := 0.0
 const MARKET_YAW := 0.35 + PI * 0.5  # длинная сторона к площади, левый щипец виден — как на v2
 const WELL_YAW := -0.45 + PI * 0.25  # три четверти, левый щипец виден — как ратуша и рынок
+const KENNEL_POS := Vector3(25, 0, -23)  # 212: луч камеры в точку v2 (x 0,86, y 0,79 кадра)
+const KENNEL_YAW := -1.15  # левый щипец с дверью к колодцу, длинная стена к камере, будки справа — как на v2
 const CITADEL_POS := Vector3(87, 12, -240)  # луч камеры в склон под вершиной холма на подложке, глубина 250 м
 const CITADEL_YAW := -0.3
 const CITADEL_TILT := deg_to_rad(10.0)
@@ -441,6 +443,7 @@ func _v2_buildings() -> void:
 	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 	_model("res://assets/town/market.glb", Vector3(3, 0, -30), 8.0, MARKET_YAW)  # 4. Рынок — павильон в центре площади, как на v2
 	_model("res://assets/town/well.glb", Vector3(13, 0, -18), 5.0, WELL_YAW)  # 11. Колодец — справа на площади, ближе к зрителю, как на v2
+	_model("res://assets/town/kennel.glb", KENNEL_POS, 6.0, KENNEL_YAW)  # 8. Псарня — домик, будки и плетень справа от колодца, как на v2
 	# 1. Цитадель — на вершине нарисованного холма, куда ведёт дорога. Холм на подложке выше взгляда камеры:
 	# без наклона снизу видно днище — наклоняем верх к камере, как замок нарисован (вид чуть сверху).
 	var citadel := _model("res://assets/town/citadel.glb", CITADEL_POS, 55.0, CITADEL_YAW)
