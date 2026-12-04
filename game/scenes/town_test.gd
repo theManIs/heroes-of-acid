@@ -31,6 +31,11 @@ var _materials := {}
 var _root: Node3D = self  # куда добавляются примитивы
 const OUTLINE_COLOR := Color(1.0, 0.84, 0.4)  # 208: обводка здания под мышью
 const OUTLINE_M := 0.25  # толщина обводки, м
+const SHADOW_TINT := Color(0.12, 0.11, 0.1)  # 205: тень и пятно контакта на нарисованной земле
+const SHADOW_ALPHA := 0.6
+const CONTACT_ALPHA := 0.6
+const SKIRT_FOOT := 0.85  # доля рамки модели под стенами
+const GRASS_PER_HEIGHT := 0.08  # высота травы от высоты здания: на дальних — крупнее, на экране одинаково
 const TAVERN_YAW := -0.85  # длинная сторона к площади, развёрнута влево — как на v2
 const HALL_POS := Vector3(-19, 0, -23)
 const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ратуши: +X — к площади (перед фасадом), −Z — к правому торцу
@@ -45,6 +50,10 @@ const HALL_YAW := -0.45  # длинный фасад к камере, левый
 
 var _layout := false  # кадр без города для подложки
 var _painted := false  # подложка вместо дальнего плана
+var _cam: Camera3D
+var _backdrop_img: Image  # 205: цвет земли под зданием для травы
+var _tuft: ArrayMesh
+var _contact_shader: Shader
 
 
 func _ready() -> void:
@@ -156,18 +165,22 @@ func _environment() -> void:
 		env.background_mode = Environment.BG_CANVAS
 		env.fog_enabled = false
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.5
+	env.ambient_light_energy = 0.5 if not _painted else 0.85  # 205: пасмурный фон — больше рассеянного света
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.fog_enabled = not _painted  # воздушная перспектива: дальние горы и замок светлее
+	env.fog_enabled = not _painted  # воздушная перспектива: дальние горы и замок светлее; у подложки дымка нарисована
 	env.fog_light_color = Color(0.66, 0.67, 0.69)
 	env.fog_density = 0.0016
+	if _painted:  # 205: цвет моделей ближе к приглушённой подложке
+		env.adjustment_enabled = true
+		env.adjustment_saturation = 0.85
 	env.fog_sky_affect = 0.0
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-34, -55, 0)  # сбоку-слева: фасад и боковая стена домов различаются по свету
-	sun.light_energy = 1.15
+	sun.light_energy = 1.15 if not _painted else 0.8  # 205: пасмурно — солнце слабее
+	sun.light_angular_distance = 0.0 if not _painted else 1.5  # 205: мягкие края теней
 	sun.light_color = Color(0.92, 0.9, 0.86)
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 260.0
@@ -176,6 +189,7 @@ func _environment() -> void:
 
 func _camera() -> void:
 	var camera := Camera3D.new()
+	_cam = camera
 	camera.keep_aspect = Camera3D.KEEP_WIDTH
 	camera.fov = H_FOV
 	camera.far = 1500.0
@@ -189,6 +203,19 @@ func _ground() -> void:
 		var grass := PlaneMesh.new()
 		grass.size = Vector2(1400, 1400)
 		_add(grass, GRASS, Vector3(0, -0.05, -500))
+	elif not _layout:
+		# 205: ловец теней — прозрачная земля, видна только тень зданий на нарисованной земле.
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(240, 240)
+		var catcher := MeshInstance3D.new()
+		catcher.mesh = plane
+		catcher.position = Vector3(0, 0.01, -40)
+		catcher.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mat := ShaderMaterial.new()
+		mat.shader = _catcher_shader()
+		mat.set_shader_parameter("tint", Color(SHADOW_TINT, SHADOW_ALPHA))
+		catcher.material_override = mat
+		add_child(catcher)
 
 
 # --- передний план: стена со знамёнами -------------------------------------------
@@ -256,7 +283,126 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> Node3D:
 	node.scale = Vector3.ONE * k
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
 	_hoverable(node, k)
+	if _painted:
+		_skirt(holder, Vector2(box.size.x, box.size.z) * k, height)
 	return holder
+
+
+## 205: ловец теней: цвет SHADOW_TINT, непрозрачность — сколько солнца закрыто (рассеянный свет не мешает).
+func _catcher_shader() -> Shader:
+	var sh := Shader.new()
+	sh.code = """shader_type spatial;
+render_mode blend_mix, depth_draw_never, specular_disabled;
+uniform vec4 tint : source_color;
+void fragment() { ALBEDO = vec3(0.0); EMISSION = tint.rgb; ALPHA = 0.0; }
+void light() { ALPHA = max(ALPHA, (1.0 - ATTENUATION) * tint.a); }
+"""
+	return sh
+
+
+## 205: основание здания в нарисованной земле — тёмное пятно контакта и трава по периметру цвета земли с подложки.
+func _skirt(holder: Node3D, size: Vector2, height: float) -> void:
+	var foot := size * SKIRT_FOOT  # рамка модели шире стен: свесы крыш
+	var spot := PlaneMesh.new()
+	spot.size = foot * 1.35
+	if _contact_shader == null:
+		_contact_shader = Shader.new()
+		# Тёмный прямоугольник со скруглённым мягким краем: темно до стен (inner), дальше гаснет.
+		_contact_shader.code = """shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never;
+uniform vec4 tint : source_color;
+uniform float inner = 0.7;
+void fragment() {
+	vec2 d = abs(UV - 0.5) * 2.0;
+	float f = length(max(d - vec2(inner), vec2(0.0))) / (1.0 - inner);
+	ALBEDO = tint.rgb;
+	ALPHA = tint.a * (1.0 - smoothstep(0.0, 1.0, f));
+}
+"""
+	var mat := ShaderMaterial.new()
+	mat.shader = _contact_shader
+	mat.set_shader_parameter("tint", Color(SHADOW_TINT, CONTACT_ALPHA))
+	mat.set_shader_parameter("inner", 0.95 / 1.35)
+	var contact := MeshInstance3D.new()
+	contact.mesh = spot
+	contact.material_override = mat
+	contact.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	contact.position.y = 0.03
+	holder.add_child(contact)
+	# Трава: пучки вдоль периметра, цвет каждого — цвет подложки в этой точке экрана.
+	if _tuft == null:
+		_tuft = _make_tuft()
+	var blade := height * GRASS_PER_HEIGHT
+	var pts: Array[Vector3] = []
+	var half := foot * 0.5
+	var corners := [Vector3(-half.x, 0, -half.y), Vector3(half.x, 0, -half.y), Vector3(half.x, 0, half.y), Vector3(-half.x, 0, half.y)]
+	for i in 4:  # кусты травы с прогалами, а не сплошная полоса
+		var a: Vector3 = corners[i]
+		var b: Vector3 = corners[(i + 1) % 4]
+		var n := int(a.distance_to(b) / (blade * 2.5))
+		for j in n:
+			if _rng.randf() < 0.35:
+				continue
+			var c := a.lerp(b, (j + _rng.randf()) / n)
+			var out := c.normalized()
+			for _k in _rng.randi_range(3, 7):
+				var off := Vector3(_rng.randf_range(-1, 1), 0, _rng.randf_range(-1, 1)) * blade * 0.7
+				pts.append(c + off + out * _rng.randf_range(-0.2, 0.5) * blade)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = _tuft
+	mm.instance_count = pts.size()
+	for i in pts.size():
+		var t := Transform3D(Basis(Vector3.UP, _rng.randf_range(0, TAU)).scaled(Vector3.ONE * blade * _rng.randf_range(0.6, 1.2)), pts[i])
+		mm.set_instance_transform(i, t)
+		mm.set_instance_color(i, _ground_color(holder.to_global(pts[i])) * _rng.randf_range(0.75, 0.95))
+	var grass := MultiMeshInstance3D.new()
+	grass.multimesh = mm
+	grass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var gmat := StandardMaterial3D.new()
+	gmat.vertex_color_use_as_albedo = true
+	gmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED  # цвет как на подложке, без своего света
+	gmat.vertex_color_is_srgb = true  # цвет взят из картинки (sRGB)
+	grass.material_override = gmat
+	holder.add_child(grass)
+
+
+## Пучок травы высотой 1: тонкие травинки вразлёт, у корня темнее.
+func _make_tuft() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in 9:
+		var ang := rng.randf_range(0, TAU)
+		var dir := Vector3(cos(ang), 0, sin(ang))
+		var side := dir.cross(Vector3.UP) * rng.randf_range(0.07, 0.12)
+		var root := dir * rng.randf_range(0.0, 0.25)
+		var tip := root + dir * rng.randf_range(0.15, 0.45) + Vector3.UP * rng.randf_range(0.6, 1.0)
+		st.set_color(Color(0.55, 0.55, 0.55))
+		st.add_vertex(root - side)
+		st.set_color(Color(0.55, 0.55, 0.55))
+		st.add_vertex(root + side)
+		st.set_color(Color(1.05, 1.05, 1.05))
+		st.add_vertex(tip)
+	st.generate_normals()
+	return st.commit()
+
+
+## Цвет нарисованной земли в точке мира: проекция камерой в кадр подложки (подложка растянута на ширину окна).
+func _ground_color(world: Vector3) -> Color:
+	if _backdrop_img == null:
+		_backdrop_img = (load(BACKDROP) as Texture2D).get_image()
+		if _backdrop_img.is_compressed():
+			_backdrop_img.decompress()
+	var view := get_viewport().get_visible_rect().size
+	var px := _cam.unproject_position(world)
+	var k := _backdrop_img.get_width() / view.x
+	var ix := clampi(int(px.x * k), 0, _backdrop_img.get_width() - 1)
+	var iy := clampi(int((px.y - view.y * 0.5) * k + _backdrop_img.get_height() * 0.5), 0, _backdrop_img.get_height() - 1)
+	return _backdrop_img.get_pixel(ix, iy)
 
 
 ## 208: здание откликается на наведение — обводка по силуэту (стенсил-обводка материала), выбор лучом по сетке.

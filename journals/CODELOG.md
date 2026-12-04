@@ -2150,3 +2150,11 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/citadel/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo 626fdf98 80.0 → 40.0).
 - `pack_model.py town/buildings/citadel/model.glb game/assets/town/citadel.glb`.
 - `game/scenes/town_test.gd`: `_model()` возвращает узел; `CITADEL_POS := Vector3(87, 12, -240)`, `CITADEL_YAW := -0.3`, `CITADEL_TILT` 10° — верх к камере.
+
+### 2026-12-04 14:22 — задача 211: стыки моделей с подложкой
+
+- `game/scenes/town_test.gd`: константы `SHADOW_TINT`, `SHADOW_ALPHA`, `CONTACT_ALPHA`, `SKIRT_FOOT`, `GRASS_PER_HEIGHT`.
+- `_ground()`: с подложкой — плоскость 240×240 с `_catcher_shader()` (light(): `ALPHA = (1 − ATTENUATION) · tint.a`).
+- `_environment()`: с подложкой ambient 0.85, солнце 0.8, `light_angular_distance` 1.5, `adjustment_saturation` 0.85; туман только без подложки.
+- `_model()` → `_skirt()`: шейдерное пятно контакта (мягкий прямоугольник) + MultiMesh кустов `_make_tuft()`, цвет из `_ground_color()` (пиксель подложки под точкой), unshaded, `vertex_color_is_srgb`.
+- Проверка: скрытые прогоны `-s res://_shot.gd` → кадр 1600×900.
