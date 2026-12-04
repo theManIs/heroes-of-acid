@@ -2133,3 +2133,9 @@ town_test.gd — _square: навесы случайно в области с м�
 
 - `game/scenes/town_test.gd`: `OUTLINE_COLOR`, `OUTLINE_M := 0.25`; `_model()` → `_hoverable(node, k)`: StaticBody3D + CollisionShape3D (trimesh) на каждую сетку, копии материалов со `stencil_color`/`stencil_outline_thickness = OUTLINE_M / k`; `mouse_entered`/`mouse_exited` → `_outline()` переключает `stencil_mode`; в `_ready` `physics_object_picking = true`.
 - Проверка: скрытый прогон с `InputEventMouseMotion` на рынок и ратушу — обводка есть, ошибок в логе нет.
+
+### 2026-12-04 13:59 — задача 203: колодец
+
+- `town/buildings/well/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo fecdd4dd 120.0 80.0).
+- `pack_model.py town/buildings/well/model.glb game/assets/town/well.glb`.
+- `game/scenes/town_test.gd`: `WELL_YAW := -0.45`; колодец в `_v2_buildings()` — (13, 0, -18), 5 м.

@@ -36,6 +36,7 @@ const HALL_POS := Vector3(-19, 0, -23)
 const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ратуши: +X — к площади (перед фасадом), −Z — к правому торцу
 const FORGE_TURN := 0.0
 const MARKET_YAW := 0.35 + PI * 0.5  # длинная сторона к площади, левый щипец виден — как на v2
+const WELL_YAW := -0.45
 const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
 
@@ -289,6 +290,7 @@ func _v2_buildings() -> void:
 	_model("res://assets/town/forge.glb", HALL_POS + FORGE_AT.rotated(Vector3.UP, HALL_YAW), 9.0, HALL_YAW + FORGE_TURN)
 	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 	_model("res://assets/town/market.glb", Vector3(3, 0, -30), 8.0, MARKET_YAW)  # 4. Рынок — павильон в центре площади, как на v2
+	_model("res://assets/town/well.glb", Vector3(13, 0, -18), 5.0, WELL_YAW)  # 11. Колодец — справа на площади, ближе к зрителю, как на v2
 
 
 # --- холмы (только без подложки) -------------------------------------------------------------------------------
