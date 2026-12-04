@@ -57,6 +57,12 @@ var _backdrop_img: Image  # 205: цвет земли под зданием дл�
 var _tuft: ArrayMesh
 var _contact_shader: Shader
 var _menu: CanvasLayer  # 213: открытое меню здания
+const MENU_PARCHMENT := preload("res://assets/ui/town/parchment.png")  # 214
+const MENU_ROD := preload("res://assets/ui/town/rod.png")
+const MENU_INK := Color(0.24, 0.16, 0.09)
+const MENU_INK_HOVER := Color(0.5, 0.12, 0.08)
+const MENU_ROD_OUT := 14  # насколько рейка шире листа с каждой стороны
+const MENU_ROD_OVERLAP := 10  # насколько рейка заходит на лист
 
 
 func _ready() -> void:
@@ -445,35 +451,67 @@ func _hoverable(node: Node3D, k: float, title: String) -> void:
 			_open_menu(title))
 
 
-## 213: меню здания — пока заглушка с названием; оформление — задача 214.
+## 213: меню здания — пока только название. 214: пергамент между двумя дубовыми рейками, как висящий свиток.
 func _open_menu(title: String) -> void:
 	_close_menu()
 	_menu = CanvasLayer.new()
 	_menu.layer = 50
-	var panel := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = Color(0.1, 0.1, 0.12, 0.9)
-	box.set_content_margin_all(16)
-	box.set_corner_radius_all(4)
-	panel.add_theme_stylebox_override("panel", box)
-	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	panel.offset_top = 80
+	var scroll := VBoxContainer.new()
+	scroll.add_theme_constant_override("separation", -MENU_ROD_OVERLAP)  # рейки лежат на краях листа
+	scroll.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	scroll.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	scroll.offset_top = 70
+	var sheet := PanelContainer.new()
+	var paper := StyleBoxTexture.new()
+	paper.texture = MENU_PARCHMENT
+	paper.set_texture_margin_all(24)  # тёмные края листа не растягиваются
+	paper.content_margin_left = 36
+	paper.content_margin_right = 14
+	paper.content_margin_top = 12 + MENU_ROD_OVERLAP
+	paper.content_margin_bottom = 12 + MENU_ROD_OVERLAP
+	sheet.add_theme_stylebox_override("panel", paper)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 24)
+	row.add_theme_constant_override("separation", 20)
+	var serif := SystemFont.new()
+	serif.font_names = PackedStringArray(["Georgia", "Times New Roman", "serif"])
 	var label := Label.new()
 	label.text = title
-	label.add_theme_font_size_override("font_size", 28)
+	label.add_theme_font_override("font", serif)
+	label.add_theme_font_size_override("font_size", 30)
+	label.add_theme_color_override("font_color", MENU_INK)
 	row.add_child(label)
 	var close := Button.new()
 	close.text = "×"
 	close.flat = true
-	close.add_theme_font_size_override("font_size", 24)
+	close.focus_mode = Control.FOCUS_NONE
+	close.add_theme_font_override("font", serif)
+	close.add_theme_font_size_override("font_size", 28)
+	for state in ["font_color", "font_pressed_color", "font_focus_color"]:
+		close.add_theme_color_override(state, MENU_INK)
+	close.add_theme_color_override("font_hover_color", MENU_INK_HOVER)
 	close.pressed.connect(_close_menu)
 	row.add_child(close)
-	panel.add_child(row)
-	_menu.add_child(panel)
+	sheet.add_child(row)
+	var side := MarginContainer.new()  # лист уже реек: концы реек с набалдашниками выступают
+	side.add_theme_constant_override("margin_left", MENU_ROD_OUT)
+	side.add_theme_constant_override("margin_right", MENU_ROD_OUT)
+	side.add_child(sheet)
+	scroll.add_child(_menu_rod())
+	scroll.add_child(side)
+	scroll.add_child(_menu_rod())
+	_menu.add_child(scroll)
 	add_child(_menu)
+	side.z_index = -1  # лист под рейками
+
+
+func _menu_rod() -> NinePatchRect:
+	var rod := NinePatchRect.new()
+	rod.texture = MENU_ROD
+	rod.patch_margin_left = 30  # железные наконечники не растягиваются
+	rod.patch_margin_right = 30
+	rod.custom_minimum_size.y = MENU_ROD.get_height()
+	rod.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return rod
 
 
 func _close_menu() -> void:

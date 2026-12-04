@@ -2172,3 +2172,10 @@ town_test.gd — _square: навесы случайно в области с м�
 - `_backdrop()`: `picture.gui_input` — щелчок мимо закрывает меню. `_unhandled_input`: Esc.
 - `_outline(mats, hover)` через `call_deferred`: последнее состояние наведения за кадр.
 - Названия: Ратуша, Кузница, Таверна, Рынок, Колодец, Псарня, Цитадель.
+
+### 2026-12-04 15:11 — задача 214: меню здания — пергамент на рейках
+
+- ChatGPT (новый чат, 2 картинки): пергамент «blank aged parchment … filling the entire frame»; рейка «single horizontal dark oak rod … iron end caps … solid #00FF00 background».
+- Обработка (PIL): пергамент → `game/assets/ui/town/parchment.png` 512×288; рейка — хромакей, обрезка, 600×28 → `rod.png`.
+- `game/scenes/town_test.gd`: константы `MENU_PARCHMENT`, `MENU_ROD`, `MENU_INK`, `MENU_INK_HOVER`, `MENU_ROD_OUT` 14, `MENU_ROD_OVERLAP` 10.
+- `_open_menu()`: VBox (рейка, лист в MarginContainer под рейками z −1, рейка); лист — StyleBoxTexture, texture_margin 24; Label и × — SystemFont Georgia, чернила. `_menu_rod()`: NinePatchRect, patch 30 слева и справа.
