@@ -2179,3 +2179,7 @@ town_test.gd — _square: навесы случайно в области с м�
 - Обработка (PIL): пергамент → `game/assets/ui/town/parchment.png` 512×288; рейка — хромакей, обрезка, 600×28 → `rod.png`.
 - `game/scenes/town_test.gd`: константы `MENU_PARCHMENT`, `MENU_ROD`, `MENU_INK`, `MENU_INK_HOVER`, `MENU_ROD_OUT` 14, `MENU_ROD_OVERLAP` 10.
 - `_open_menu()`: VBox (рейка, лист в MarginContainer под рейками z −1, рейка); лист — StyleBoxTexture, texture_margin 24; Label и × — SystemFont Georgia, чернила. `_menu_rod()`: NinePatchRect, patch 30 слева и справа.
+
+### 2026-12-04 15:18 — задача 215: превью замка на экране прогонов
+
+- Скрытый прогон `-s res://_shot.gd`: сцена замка 1600×900, мышь в (400, 60), слой кнопки «Назад» скрыт, `await RenderingServer.frame_post_draw` (без него в кадр попадала кнопка) → PIL 640×360, JPEG 90 → `game/assets/ui/hub/town_test.jpg`.
