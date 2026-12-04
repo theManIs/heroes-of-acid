@@ -56,6 +56,7 @@ var _cam: Camera3D
 var _backdrop_img: Image  # 205: цвет земли под зданием для травы
 var _tuft: ArrayMesh
 var _contact_shader: Shader
+var _menu: CanvasLayer  # 213: открытое меню здания
 
 
 func _ready() -> void:
@@ -89,6 +90,11 @@ func _backdrop() -> void:
 	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	picture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	picture.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	# 213: щелчок мимо меню попадает в картинку — закрыть меню (щелчок по зданию затем откроет его меню).
+	# Отключать картинке мышь нельзя: тогда перестаёт работать наведение на здания.
+	picture.gui_input.connect(func(event: InputEvent) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_close_menu())
 	layer.add_child(picture)
 
 
@@ -264,7 +270,7 @@ func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF, gable_front :
 
 
 ## 200: здание из модели: высота height метров, низ на земле, середина рамки в pos. Без файла — коробка-дом.
-func _model(path: String, pos: Vector3, height: float, yaw: float) -> Node3D:
+func _model(path: String, pos: Vector3, height: float, yaw: float, title := "") -> Node3D:
 	if not ResourceLoader.exists(path):
 		_house(pos, Vector3(height * 0.8, height * 0.8, height * 0.7), yaw)
 		return null
@@ -284,7 +290,7 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> Node3D:
 	var k := height / box.size.y
 	node.scale = Vector3.ONE * k
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
-	_hoverable(node, k)
+	_hoverable(node, k, title)
 	if _painted:
 		_skirt(holder, Vector2(box.size.x, box.size.z) * k, height)
 	return holder
@@ -408,7 +414,7 @@ func _ground_color(world: Vector3) -> Color:
 
 
 ## 208: здание откликается на наведение — обводка по силуэту (стенсил-обводка материала), выбор лучом по сетке.
-func _hoverable(node: Node3D, k: float) -> void:
+func _hoverable(node: Node3D, k: float, title: String) -> void:
 	var body := StaticBody3D.new()
 	node.add_child(body)
 	var mats: Array[BaseMaterial3D] = []
@@ -426,27 +432,82 @@ func _hoverable(node: Node3D, k: float) -> void:
 			mat.stencil_outline_thickness = OUTLINE_M / k  # обводка растёт в осях модели — делим на масштаб
 			m.set_surface_override_material(i, mat)
 			mats.append(mat)
-	body.mouse_entered.connect(_outline.bind(mats, true))
-	body.mouse_exited.connect(_outline.bind(mats, false))
+	# Выбор лучом на щелчке шлёт «ушла/пришла» в одном кадре: применяем последнее состояние в конце кадра.
+	var hover := {"on": false}
+	body.mouse_entered.connect(func() -> void:
+		hover.on = true
+		_outline.call_deferred(mats, hover))
+	body.mouse_exited.connect(func() -> void:
+		hover.on = false
+		_outline.call_deferred(mats, hover))
+	body.input_event.connect(func(_c: Node, event: InputEvent, _p: Vector3, _n: Vector3, _i: int) -> void:
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+			_open_menu(title))
 
 
-func _outline(mats: Array[BaseMaterial3D], on: bool) -> void:
+## 213: меню здания — пока заглушка с названием; оформление — задача 214.
+func _open_menu(title: String) -> void:
+	_close_menu()
+	_menu = CanvasLayer.new()
+	_menu.layer = 50
+	var panel := PanelContainer.new()
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.1, 0.1, 0.12, 0.9)
+	box.set_content_margin_all(16)
+	box.set_corner_radius_all(4)
+	panel.add_theme_stylebox_override("panel", box)
+	panel.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	panel.offset_top = 80
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 24)
+	var label := Label.new()
+	label.text = title
+	label.add_theme_font_size_override("font_size", 28)
+	row.add_child(label)
+	var close := Button.new()
+	close.text = "×"
+	close.flat = true
+	close.add_theme_font_size_override("font_size", 24)
+	close.pressed.connect(_close_menu)
+	row.add_child(close)
+	panel.add_child(row)
+	_menu.add_child(panel)
+	add_child(_menu)
+
+
+func _close_menu() -> void:
+	if _menu:
+		_menu.queue_free()
+		_menu = null
+
+
+## Меню закрывается по Esc; щелчок мимо — в `_backdrop()`.
+func _unhandled_input(event: InputEvent) -> void:
+	if _menu and event.is_action_pressed("ui_cancel"):
+		_close_menu()
+		get_viewport().set_input_as_handled()
+
+
+func _outline(mats: Array[BaseMaterial3D], hover: Dictionary) -> void:
+	var mode := BaseMaterial3D.STENCIL_MODE_OUTLINE if hover.on else BaseMaterial3D.STENCIL_MODE_DISABLED
 	for mat in mats:
-		mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_OUTLINE if on else BaseMaterial3D.STENCIL_MODE_DISABLED
+		if mat.stencil_mode != mode:
+			mat.stencil_mode = mode
 
 
 ## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg 
 func _v2_buildings() -> void:
-	_model("res://assets/town/hall.glb", HALL_POS, 12.0, HALL_YAW)  # 2. Ратуша
+	_model("res://assets/town/hall.glb", HALL_POS, 12.0, HALL_YAW, "Ратуша")  # 2. Ратуша
 	# 10. Кузница — пристроена перед фасадом ратуши (решение пользователя), открытой стороной к площади.
-	_model("res://assets/town/forge.glb", HALL_POS + FORGE_AT.rotated(Vector3.UP, HALL_YAW), 9.0, HALL_YAW + FORGE_TURN)
-	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
-	_model("res://assets/town/market.glb", Vector3(3, 0, -30), 8.0, MARKET_YAW)  # 4. Рынок — павильон в центре площади, как на v2
-	_model("res://assets/town/well.glb", Vector3(13, 0, -18), 5.0, WELL_YAW)  # 11. Колодец — справа на площади, ближе к зрителю, как на v2
-	_model("res://assets/town/kennel.glb", KENNEL_POS, 6.0, KENNEL_YAW)  # 8. Псарня — домик, будки и плетень справа от колодца, как на v2
+	_model("res://assets/town/forge.glb", HALL_POS + FORGE_AT.rotated(Vector3.UP, HALL_YAW), 9.0, HALL_YAW + FORGE_TURN, "Кузница")
+	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW, "Таверна")  # 5. Таверна
+	_model("res://assets/town/market.glb", Vector3(3, 0, -30), 8.0, MARKET_YAW, "Рынок")  # 4. Рынок — павильон в центре площади, как на v2
+	_model("res://assets/town/well.glb", Vector3(13, 0, -18), 5.0, WELL_YAW, "Колодец")  # 11. Колодец — справа на площади, ближе к зрителю, как на v2
+	_model("res://assets/town/kennel.glb", KENNEL_POS, 6.0, KENNEL_YAW, "Псарня")  # 8. Псарня — домик, будки и плетень справа от колодца, как на v2
 	# 1. Цитадель — на вершине нарисованного холма, куда ведёт дорога. Холм на подложке выше взгляда камеры:
 	# без наклона снизу видно днище — наклоняем верх к камере, как замок нарисован (вид чуть сверху).
-	var citadel := _model("res://assets/town/citadel.glb", CITADEL_POS, 55.0, CITADEL_YAW)
+	var citadel := _model("res://assets/town/citadel.glb", CITADEL_POS, 55.0, CITADEL_YAW, "Цитадель")
 	if citadel:
 		var to_cam := Vector3(-CITADEL_POS.x, 0, 9.0 - CITADEL_POS.z).normalized()
 		citadel.basis = Basis(Vector3.UP.cross(to_cam).normalized(), CITADEL_TILT) * citadel.basis

@@ -2164,3 +2164,11 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/kennel/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo f3ae1594 40.0 → 0.0).
 - `pack_model.py town/buildings/kennel/model.glb game/assets/town/kennel.glb`; `Godot --headless --path game --import`.
 - `game/scenes/town_test.gd`: `KENNEL_POS := Vector3(25, 0, -23)`, `KENNEL_YAW := -1.15`; в `_v2_buildings()` — `_model(kennel.glb, KENNEL_POS, 6.0, KENNEL_YAW)`.
+
+### 2026-12-04 14:55 — задача 213: меню здания по щелчку
+
+- `game/scenes/town_test.gd`: `_model(..., title)` → `_hoverable(node, k, title)`; у тела `input_event` → `_open_menu(title)`.
+- `_open_menu()` / `_close_menu()`: CanvasLayer 50, PanelContainer (StyleBoxFlat 0.1/0.9), Label 28 + Button «×».
+- `_backdrop()`: `picture.gui_input` — щелчок мимо закрывает меню. `_unhandled_input`: Esc.
+- `_outline(mats, hover)` через `call_deferred`: последнее состояние наведения за кадр.
+- Названия: Ратуша, Кузница, Таверна, Рынок, Колодец, Псарня, Цитадель.
