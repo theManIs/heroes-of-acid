@@ -2139,3 +2139,8 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/well/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo fecdd4dd 120.0 80.0).
 - `pack_model.py town/buildings/well/model.glb game/assets/town/well.glb`.
 - `game/scenes/town_test.gd`: `WELL_YAW := -0.45`; колодец в `_v2_buildings()` — (13, 0, -18), 5 м.
+
+### 2026-12-04 14:01 — задача 203: колодец не криво
+
+- Замер: модель колодца не наклонена (низ 0,3°). Криво выглядел из-за разворота углом к камере у края кадра.
+- `game/scenes/town_test.gd`: `WELL_YAW` -0.45 → -0.45 + PI * 0.25 — три четверти, левый щипец виден.
