@@ -264,7 +264,7 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 ## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg (вне развёрнутого старого макета).
 func _v2_buildings() -> void:
 	_model("res://assets/town/hall.glb", Vector3(-19, 0, -23), 12.0, HALL_YAW)  # 2. Ратуша
-	_model("res://assets/town/house1.glb", Vector3(36, 0, -43), 16.0, TAVERN_YAW)  # 5. Таверна
+	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 
 
 # --- церковь ---------------------------------------------------------------------------------

@@ -2103,3 +2103,8 @@ town_test.gd — _square: навесы случайно в области с м�
 
 - `game/scenes/town_test.gd`: убраны дома-заглушки (`_houses`, `_street`, `_hill_houses`), колодец, ларьки и телеги (`_square`), бурая площадь (плита DIRT в `_ground`); таверна → (36,0,-43), `TAVERN_YAW := -0.85`.
 - `town/README.md`: 11-я постройка — колодец; TASKS 203.
+
+### 2026-12-04 13:17 — задача 204: подложка v2
+
+- `town/backdrop/v2.png`, `prompt_v2.md`; `cp town/backdrop/v2.png game/assets/town/backdrop.png` (v1 остаётся в `town/backdrop/v1.png`).
+- `game/scenes/town_test.gd`: таверна (36,0,-43) → (28,0,-33).

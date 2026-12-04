@@ -1,0 +1,6 @@
+# Подложка экрана замка v2 (204)
+
+Вложение: `references/town/castle-panorama-v2.jpg` — композиция, перспектива и стиль. Новый чат ChatGPT.
+Постройки — 3D-модели поверх подложки, поэтому на картинке только земля, дорога, река, лес, горы, небо.
+
+Repaint the attached picture as an empty landscape background for a fixed game camera. Keep EXACTLY the same composition, camera, perspective, horizon and framing: the same overcast sky, the same snowy mountains and their silhouettes, the same pine forests, the castle hill on the right side with its slopes, the hill on the left, the river with the small stone bridge on the left behind the square, the dirt road winding from the square up the hill to where the castle stands, the open earthen town square in the lower part of the frame, grass and paths. REMOVE every building and man-made object: no castle, no towers, no houses, no town hall, no market pavilion, no tents, no fences, no palisades, no well, no carts, no windmill, no banners, no foreground stone wall and no side towers, no people, no animals, no campfires. Where a building stood, paint the ground, grass, rocks or trees that would be behind it, so the land reads continuous. Same painterly realistic style and muted colours as the attachment. Wide landscape image, no text, no frame. Generate the image itself.
