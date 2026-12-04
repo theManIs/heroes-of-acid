@@ -2098,3 +2098,8 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/hall/`: ref.png, prompt.md, concept.png (ChatGPT), model.glb + preview.webp + state.json (Tripo f4b0219a, 240 → 200).
 - `game/assets/town/hall.glb`: `pack_model.py town/buildings/hall/model.glb game/assets/town/hall.glb`.
 - `game/scenes/town_test.gd`: `HALL_YAW := -0.45`; новая `_v2_buildings()` (ратуша (-19,0,-23) 12 м; таверна house1 (25,0,-31) 16 м, PI*0.5-0.55), вызов после развёрнутого города; из `_houses()` убраны house1 (-29,-24) и серые дома (33,-28), (27,-45).
+
+### 2026-12-04 13:13 — задача 202: чистка макета, таверна
+
+- `game/scenes/town_test.gd`: убраны дома-заглушки (`_houses`, `_street`, `_hill_houses`), колодец, ларьки и телеги (`_square`), бурая площадь (плита DIRT в `_ground`); таверна → (36,0,-43), `TAVERN_YAW := -0.85`.
+- `town/README.md`: 11-я постройка — колодец; TASKS 203.

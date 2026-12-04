@@ -18,7 +18,6 @@ const PLASTER := Color(0.7, 0.64, 0.53)
 const TIMBER := Color(0.22, 0.16, 0.11)
 const ROOF := Color(0.3, 0.22, 0.18)
 const ROOF_GREY := Color(0.34, 0.33, 0.33)
-const DIRT := Color(0.4, 0.34, 0.26)
 const GRASS := Color(0.27, 0.31, 0.21)
 const FIR := Color(0.12, 0.19, 0.14)
 const BANNER := Color(0.45, 0.1, 0.08)
@@ -33,6 +32,7 @@ var _root: Node3D = self  # куда добавляются примитивы: 
 ## Нижний город (площадь, дома, улицы, церковь) развёрнут относительно взгляда, как на референсе: фасады под углом.
 const TOWN_TURN := deg_to_rad(-35.0)
 const TOWN_PIVOT := Vector3(0, 0, -40)
+const TAVERN_YAW := -0.85  # длинная сторона к площади, развёрнута влево — как на v2
 const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
 
@@ -62,12 +62,9 @@ func _ready() -> void:
 		_root = Node3D.new()
 		_root.position = -TOWN_PIVOT
 		town.add_child(_root)
-		_square()
-		_houses()
 		_church()
 		_root = self
 		_v2_buildings()
-		_hill_houses()
 		_castle()
 		_bridge()
 		_windmill()
@@ -196,11 +193,6 @@ func _ground() -> void:
 		var grass := PlaneMesh.new()
 		grass.size = Vector2(1400, 1400)
 		_add(grass, GRASS, Vector3(0, -0.05, -500))
-	if _layout:
-		return
-	var square := PlaneMesh.new()
-	square.size = Vector2(64, 46)
-	_add(square, DIRT, Vector3(0, 0.0, -26))
 
 
 # --- передний план: стена со знамёнами -------------------------------------------
@@ -215,46 +207,6 @@ func _wall() -> void:
 		_box(Vector3(5.0, 0.2, 0.2), TIMBER, Vector3(side * 10.5, 19.6, -1.5))
 		var banner := _box(Vector3(1.8, 8.5, 0.08), BANNER, Vector3(side * 9.0, 11.0, -1.5))
 		banner.name = "Banner"
-
-
-# --- рыночная площадь ---------------------------------------------------------------
-
-func _square() -> void:
-	_cylinder(1.6, 1.0, STONE, Vector3(5, 0, -24))  # колодец
-	for x in [-1.2, 1.2]:
-		_box(Vector3(0.25, 2.6, 0.25), TIMBER, Vector3(5 + x, 1.0, -24))
-	_gable(Vector3(3.6, 0, 3.6), 1.3, ROOF, Vector3(5, 3.6, -24))
-	# Рынок — в одной области, но вразброс, как на референсе: навесы под разными углами, с просветами,
-	# часть прислонена к домам на краю площади; между ними телеги и бочки. Середина площади свободна.
-	var stalls: Array[Vector3] = [Vector3(-23, 0, -35), Vector3(-19, 0, -40)]  # у стен домов слева
-	var area := Vector3(-13, 0, -27)
-	var tries := 0
-	while stalls.size() < 8 and tries < 200:
-		tries += 1
-		var p := area + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-8, 8))
-		if stalls.all(func(q: Vector3) -> bool: return q.distance_to(p) > 5.0):
-			stalls.append(p)
-	for i in stalls.size():
-		var p: Vector3 = stalls[i]
-		var yaw := _rng.randf_range(-PI, PI) if i >= 2 else 0.9 + _rng.randf_range(-0.15, 0.15)
-		var w := _rng.randf_range(3.4, 4.6)
-		for corner in [Vector3(-w * 0.45, 0, -1.2), Vector3(w * 0.45, 0, -1.2), Vector3(-w * 0.45, 0, 1.2), Vector3(w * 0.45, 0, 1.2)]:
-			_box(Vector3(0.15, 2.4, 0.15), TIMBER, p + corner.rotated(Vector3.UP, yaw))
-		var canopy := _box(Vector3(w + 0.3, 0.12, 3.2), CLOTH, p + Vector3(0, 2.3, 0), yaw)
-		canopy.rotation.x = _rng.randf_range(-0.18, 0.18)
-		_box(Vector3(w - 0.6, 0.9, 1.0), TIMBER, p + Vector3(0, 0, 0.8).rotated(Vector3.UP, yaw), yaw)  # прилавок
-	for k in 3:  # телеги и бочки между навесами
-		var p := area + Vector3(_rng.randf_range(-11, 11), 0, _rng.randf_range(-10, 10))
-		if stalls.any(func(q: Vector3) -> bool: return q.distance_to(p) < 3.5):
-			continue
-		var yaw := _rng.randf_range(-PI, PI)
-		_box(Vector3(2.4, 0.8, 1.4), TIMBER, p + Vector3(0, 0.5, 0), yaw)
-		for side in [-0.8, 0.8]:
-			var wheel := _cylinder(0.55, 0.15, TIMBER, p + Vector3(side, 0.0, 0.75).rotated(Vector3.UP, yaw), 10)
-			wheel.rotation = Vector3(PI * 0.5, yaw, 0)
-			wheel.position.y = 0.55
-		for n in _rng.randi_range(1, 3):
-			_cylinder(0.4, 0.9, TIMBER, p + Vector3(1.8 + n * 0.85, 0, -1.0).rotated(Vector3.UP, yaw), 10)
 
 
 # --- дома ---------------------------------------------------------------------------------
@@ -309,54 +261,10 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
 
 
-## Улица от a к b: дома по обе стороны лицом к улице, к концу мельче; разная высота, часть щипцом.
-func _street(a: Vector3, b: Vector3, count: int) -> void:
-	var along := (b - a).normalized()
-	var across := along.cross(Vector3.UP)
-	var face := atan2(along.x, along.z)
-	for i in count:
-		var t := (i + 0.5) / count
-		for side in [-1.0, 1.0]:
-			if _rng.randf() < 0.15:
-				continue  # просвет между домами
-			var p: Vector3 = a.lerp(b, t) + across * side * _rng.randf_range(6.5, 8.0)
-			var world := TOWN_PIVOT + (p - TOWN_PIVOT).rotated(Vector3.UP, TOWN_TURN) if _root != self else p
-			p.y = _hill_height(Vector2(world.x, world.z))
-			var k := 1.0 - t * 0.35
-			var s := Vector3(_rng.randf_range(7, 9), _rng.randf_range(7, 11), _rng.randf_range(6, 8)) * k
-			_house(p, s, face + side * PI * 0.5 + _rng.randf_range(-0.15, 0.15),
-				ROOF if _rng.randf() < 0.75 else ROOF_GREY, _rng.randf() < 0.35, _rng.randf() < 0.4)
-
-
-func _houses() -> void:
-	# Крупные дома по краям площади развёрнуты к центру и обрамляют кадр, как на референсе.
-	_house(Vector3(-25, 0, -42), Vector3(9, 10, 9), PI + 0.4, ROOF, true)
-	# Дальняя сторона площади: разная высота, часть щипцом к площади, лёгкий разворот.
-	_house(Vector3(-12, 0, -55), Vector3(9, 9, 8), PI + 0.15, ROOF, false, true)
-	_house(Vector3(-2, 0, -58), Vector3(7, 11, 8), PI - 0.1, ROOF, true)
-	_house(Vector3(8, 0, -56), Vector3(10, 8, 8), PI + 0.2, ROOF_GREY)
-	_house(Vector3(17, 0, -61), Vector3(7, 10, 7), PI - 0.25, ROOF, true, true)
-	# Две улицы уводят взгляд: влево к церкви, вправо вверх к замку.
-	_street(Vector3(-8, 0, -66), Vector3(-34, 0, -118), 6)
-	_street(Vector3(14, 0, -68), Vector3(30, 0, -132), 7)
-
-
-
 ## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg (вне развёрнутого старого макета).
 func _v2_buildings() -> void:
 	_model("res://assets/town/hall.glb", Vector3(-19, 0, -23), 12.0, HALL_YAW)  # 2. Ратуша
-	_model("res://assets/town/house1.glb", Vector3(25, 0, -31), 16.0, PI * 0.5 - 0.55)  # 5. Таверна
-
-## Дома на склоне замка — вне развёрнутого города: стоят на нарисованном холме.
-func _hill_houses() -> void:
-	# Склон замка: дома по горизонталям холма, лицом вниз по склону.
-	for i in 20:
-		var angle := _rng.randf_range(-1.3, 1.3)
-		var r := _rng.randf_range(42, 72)
-		var p := Vector3(26 + sin(angle) * r, 0, -175 + cos(angle) * r)
-		p.y = _hill_height(Vector2(p.x, p.z))
-		var s := Vector3(_rng.randf_range(6, 8), _rng.randf_range(6, 9), _rng.randf_range(5, 7))
-		_house(p, s, angle + PI + _rng.randf_range(-0.2, 0.2), ROOF if _rng.randf() < 0.7 else ROOF_GREY, _rng.randf() < 0.3)
+	_model("res://assets/town/house1.glb", Vector3(36, 0, -43), 16.0, TAVERN_YAW)  # 5. Таверна
 
 
 # --- церковь ---------------------------------------------------------------------------------
