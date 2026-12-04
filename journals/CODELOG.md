@@ -2144,3 +2144,9 @@ town_test.gd — _square: навесы случайно в области с м�
 
 - Замер: модель колодца не наклонена (низ 0,3°). Криво выглядел из-за разворота углом к камере у края кадра.
 - `game/scenes/town_test.gd`: `WELL_YAW` -0.45 → -0.45 + PI * 0.25 — три четверти, левый щипец виден.
+
+### 2026-12-04 14:10 — задача 209: цитадель
+
+- `town/buildings/citadel/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo 626fdf98 80.0 → 40.0).
+- `pack_model.py town/buildings/citadel/model.glb game/assets/town/citadel.glb`.
+- `game/scenes/town_test.gd`: `_model()` возвращает узел; `CITADEL_POS := Vector3(87, 12, -240)`, `CITADEL_YAW := -0.3`, `CITADEL_TILT` 10° — верх к камере.

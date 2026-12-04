@@ -37,6 +37,9 @@ const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ра�
 const FORGE_TURN := 0.0
 const MARKET_YAW := 0.35 + PI * 0.5  # длинная сторона к площади, левый щипец виден — как на v2
 const WELL_YAW := -0.45 + PI * 0.25  # три четверти, левый щипец виден — как ратуша и рынок
+const CITADEL_POS := Vector3(87, 12, -240)  # луч камеры в склон под вершиной холма на подложке, глубина 250 м
+const CITADEL_YAW := -0.3
+const CITADEL_TILT := deg_to_rad(10.0)
 const HALL_YAW := -0.45  # длинный фасад к камере, левый щипец виден — как на v2
 
 
@@ -232,10 +235,10 @@ func _house(pos: Vector3, size: Vector3, yaw: float, roof := ROOF, gable_front :
 
 
 ## 200: здание из модели: высота height метров, низ на земле, середина рамки в pos. Без файла — коробка-дом.
-func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
+func _model(path: String, pos: Vector3, height: float, yaw: float) -> Node3D:
 	if not ResourceLoader.exists(path):
 		_house(pos, Vector3(height * 0.8, height * 0.8, height * 0.7), yaw)
-		return
+		return null
 	var node: Node3D = load(path).instantiate()
 	var holder := Node3D.new()
 	holder.position = pos
@@ -253,6 +256,7 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 	node.scale = Vector3.ONE * k
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
 	_hoverable(node, k)
+	return holder
 
 
 ## 208: здание откликается на наведение — обводка по силуэту (стенсил-обводка материала), выбор лучом по сетке.
@@ -291,6 +295,12 @@ func _v2_buildings() -> void:
 	_model("res://assets/town/house1.glb", Vector3(28, 0, -33), 16.0, TAVERN_YAW)  # 5. Таверна
 	_model("res://assets/town/market.glb", Vector3(3, 0, -30), 8.0, MARKET_YAW)  # 4. Рынок — павильон в центре площади, как на v2
 	_model("res://assets/town/well.glb", Vector3(13, 0, -18), 5.0, WELL_YAW)  # 11. Колодец — справа на площади, ближе к зрителю, как на v2
+	# 1. Цитадель — на вершине нарисованного холма, куда ведёт дорога. Холм на подложке выше взгляда камеры:
+	# без наклона снизу видно днище — наклоняем верх к камере, как замок нарисован (вид чуть сверху).
+	var citadel := _model("res://assets/town/citadel.glb", CITADEL_POS, 55.0, CITADEL_YAW)
+	if citadel:
+		var to_cam := Vector3(-CITADEL_POS.x, 0, 9.0 - CITADEL_POS.z).normalized()
+		citadel.basis = Basis(Vector3.UP.cross(to_cam).normalized(), CITADEL_TILT) * citadel.basis
 
 
 # --- холмы (только без подложки) -------------------------------------------------------------------------------
