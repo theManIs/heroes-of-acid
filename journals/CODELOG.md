@@ -2128,3 +2128,8 @@ town_test.gd — _square: навесы случайно в области с м�
 - `town/buildings/market/`: ref.png, prompt.md, concept.png, model.glb, preview.webp, state.json (Tripo d291a85b, 160 → 120).
 - `pack_model.py town/buildings/market/model.glb game/assets/town/market.glb`.
 - `game/scenes/town_test.gd`: `MARKET_YAW := 0.35 + PI * 0.5`; рынок в `_v2_buildings()` — (3, 0, -30), 8 м.
+
+### 2026-12-04 13:52 — задача 208: обводка при наведении
+
+- `game/scenes/town_test.gd`: `OUTLINE_COLOR`, `OUTLINE_M := 0.25`; `_model()` → `_hoverable(node, k)`: StaticBody3D + CollisionShape3D (trimesh) на каждую сетку, копии материалов со `stencil_color`/`stencil_outline_thickness = OUTLINE_M / k`; `mouse_entered`/`mouse_exited` → `_outline()` переключает `stencil_mode`; в `_ready` `physics_object_picking = true`.
+- Проверка: скрытый прогон с `InputEventMouseMotion` на рынок и ратушу — обводка есть, ошибок в логе нет.

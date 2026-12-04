@@ -29,6 +29,8 @@ const ROCK := Color(0.4, 0.4, 0.42)
 var _rng := RandomNumberGenerator.new()
 var _materials := {}
 var _root: Node3D = self  # куда добавляются примитивы
+const OUTLINE_COLOR := Color(1.0, 0.84, 0.4)  # 208: обводка здания под мышью
+const OUTLINE_M := 0.25  # толщина обводки, м
 const TAVERN_YAW := -0.85  # длинная сторона к площади, развёрнута влево — как на v2
 const HALL_POS := Vector3(-19, 0, -23)
 const FORGE_AT := Vector3(7.8, 0, -4)  # место кузни в осях ратуши: +X — к площади (перед фасадом), −Z — к правому торцу
@@ -56,6 +58,7 @@ func _ready() -> void:
 		_forest()
 		_mountains()
 	if not _layout:
+		get_viewport().physics_object_picking = true  # 208: наведение на здания
 		_v2_buildings()
 	if not _layout:
 		HUB_BACK.add(self)
@@ -248,6 +251,35 @@ func _model(path: String, pos: Vector3, height: float, yaw: float) -> void:
 	var k := height / box.size.y
 	node.scale = Vector3.ONE * k
 	node.position = -Vector3(box.get_center().x, box.position.y, box.get_center().z) * k
+	_hoverable(node, k)
+
+
+## 208: здание откликается на наведение — обводка по силуэту (стенсил-обводка материала), выбор лучом по сетке.
+func _hoverable(node: Node3D, k: float) -> void:
+	var body := StaticBody3D.new()
+	node.add_child(body)
+	var mats: Array[BaseMaterial3D] = []
+	for m: MeshInstance3D in node.find_children("*", "MeshInstance3D", true, false):
+		var shape := CollisionShape3D.new()
+		shape.shape = m.mesh.create_trimesh_shape()
+		body.add_child(shape)
+		shape.global_transform = m.global_transform
+		for i in m.mesh.get_surface_count():
+			var mat := m.get_active_material(i) as BaseMaterial3D
+			if mat == null:
+				continue
+			mat = mat.duplicate()
+			mat.stencil_color = OUTLINE_COLOR
+			mat.stencil_outline_thickness = OUTLINE_M / k  # обводка растёт в осях модели — делим на масштаб
+			m.set_surface_override_material(i, mat)
+			mats.append(mat)
+	body.mouse_entered.connect(_outline.bind(mats, true))
+	body.mouse_exited.connect(_outline.bind(mats, false))
+
+
+func _outline(mats: Array[BaseMaterial3D], on: bool) -> void:
+	for mat in mats:
+		mat.stencil_mode = BaseMaterial3D.STENCIL_MODE_OUTLINE if on else BaseMaterial3D.STENCIL_MODE_DISABLED
 
 
 ## 202: готовые постройки замка людей на местах с references/town/castle-panorama-v2.jpg 
